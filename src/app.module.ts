@@ -68,7 +68,7 @@ export const APP_ENTITIES = [
     }),
     /**
      * 레이트리밋 — 전역 가드는 두지 않고 남용 표면(로그인 등)에만
-     * `@UseGuards(ThrottlerGuard)` + `@Throttle`. forRoot 는 스토리지·옵션만 전역 제공한다.
+     * `@UseGuards(ClientIpThrottlerGuard)` + `@Throttle`. forRoot 는 스토리지·옵션만 전역 제공한다.
      */
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 60 }]),
     /**

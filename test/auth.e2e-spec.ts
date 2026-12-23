@@ -98,6 +98,22 @@ describe('Auth (e2e)', () => {
     );
 
   describe('POST /auth/login', () => {
+    it('계정을 만들 때 약관 동의 시각을 적고, 다시 로그인해도 바꾸지 않는다', async () => {
+      const findAgreedAt = async () => {
+        const [row] = await dataSource.query<{ terms_agreed_at: Date }[]>(
+          'SELECT terms_agreed_at FROM users',
+        );
+
+        return row.terms_agreed_at;
+      };
+      await login('google', 'g-1');
+      const agreedAt = await findAgreedAt();
+      await login('google', 'g-1');
+
+      expect(agreedAt).toBeInstanceOf(Date);
+      await expect(findAgreedAt()).resolves.toEqual(agreedAt);
+    });
+
     it('처음이면 계정과 섹션 3개를 만들고, 다시 로그인하면 같은 계정을 쓴다', async () => {
       const first = await login('google', 'g-1');
       await login('google', 'g-1');
@@ -344,5 +360,9 @@ describe('Auth (e2e)', () => {
     }
 
     expect(statuses.at(-1)).toBe(429);
+
+    /** 프록시 뒤에서도 다른 사용자는 막히지 않는다. */
+    const other = await post('login', {}).set('X-Real-IP', '203.0.113.7');
+    expect(other.status).toBe(400);
   });
 });

@@ -49,5 +49,6 @@ npm run start:local           # http://localhost:3000/health , /api (Swagger)
 - `docs/db-spec.md` — DB 명세
 - `docs/api-list.md` — API 목록
 - `docs/api/` — 모듈별 요청·응답 명세
+- `docs/deploy.md` — Railway 배포
 - `docs/references.md` — 기획 원본(Figma 화면설계서, 구글 시트) 링크
 - `CLAUDE.md`, `.claude/rules/` — 구조와 코드 규칙

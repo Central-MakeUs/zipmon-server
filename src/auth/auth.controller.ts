@@ -1,6 +1,6 @@
 import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { ClientIpThrottlerGuard } from 'src/common/guards/client-ip-throttler.guard';
 import { LoginDto } from './dto/request/login.dto';
 import { LogoutDto } from './dto/request/logout.dto';
 import { ReissueTokenDto } from './dto/request/reissue-token.dto';
@@ -15,7 +15,7 @@ export class AuthController {
 
   @ApiOperation({ summary: '소셜 로그인 API' })
   @ApiResponse({ status: 200, description: '성공', type: LoginResponseDto })
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(ClientIpThrottlerGuard)
   @HttpCode(200)
   @Post('login')
   login(@Body() body: LoginDto): Promise<LoginResponseDto> {

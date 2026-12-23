@@ -23,7 +23,7 @@ export class AuthTransactionService {
         .createQueryBuilder()
         .insert()
         .into(UserModel)
-        .values({ authProvider, providerUid })
+        .values({ authProvider, providerUid, termsAgreedAt: new Date() })
         .orIgnore()
         .returning(['id'])
         .execute();
