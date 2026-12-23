@@ -44,11 +44,4 @@ export class UserModel extends BaseModel {
    */
   @Column({ type: 'date', nullable: true })
   lastPickedOn: string | null;
-
-  /**
-   * 암호화한 애플 재발급 토큰. 계정을 삭제할 때 애플에 폐기를 요청하는 데만 쓰므로 기본 조회에서 뺀다.
-   * 구글 계정은 null 이다.
-   */
-  @Column({ type: 'text', nullable: true, select: false })
-  appleRefreshToken: string | null;
 }

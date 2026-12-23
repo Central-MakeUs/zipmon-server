@@ -34,7 +34,7 @@
 
 | 메서드 | 경로 | 설명 | 화면 |
 | --- | --- | --- | --- |
-| POST | /auth/login | provider, ID 토큰, nonce를 받는다. 애플은 authorization code도 받아 애플 재발급 토큰으로 바꿔 저장한다. 토큰을 검증하고, 처음이면 users 1행과 user_sections 3행을 한 트랜잭션에서 만든다. 응답 본문에 토큰과 온보딩을 끝냈는지 담는다 | O-2 |
+| POST | /auth/login | provider와 ID 토큰을 받는다. 토큰을 검증하고, 처음이면 users 1행과 user_sections 3행을 한 트랜잭션에서 만든다. 응답 본문에 토큰과 온보딩을 끝냈는지 담는다 | O-2 |
 | POST | /auth/refresh | 토큰을 다시 발급한다. 쓰던 재발급 토큰은 지우고 새로 준다 | - |
 | POST | /auth/logout | 로그아웃한다. 본문으로 재발급 토큰과 푸시 토큰을 받아 그 토큰과 이 기기의 user_devices 행을 지운다. 알림이 가지 않게 하기 위해서다. 푸시 토큰이 없으면(알림을 허용하지 않은 기기) 재발급 토큰만 지운다 | C-1 |
 
@@ -44,7 +44,6 @@
 | 발급자(iss) | 구글 또는 애플의 주소인지 |
 | 대상(aud) | 우리 클라이언트 ID인지. 구글은 iOS·Android·웹 클라이언트 ID, 애플은 앱 번들 ID와 웹용 Services ID를 허용 목록에 둔다 |
 | 만료(exp) | 지나지 않았는지 |
-| nonce | 클라이언트가 로그인을 시작할 때 만든 값과 같은지. 가로챈 토큰을 다시 쓰는 것을 막는다 |
 
 검증이 끝나면 토큰의 sub 값을 users.provider_uid로 써서 계정을 찾거나 만든다.
 
@@ -59,7 +58,7 @@
 | GET | /users/me | 내 정보(닉네임, 얼굴, 온보딩 여부, 첫 처치 여부) | 앱 실행 |
 | GET | /users/nickname-availability?nickname= | 닉네임이 쓸 수 있는지 확인한다(규칙, 중복) | O-3, C-2 |
 | PATCH | /users/me | 닉네임, 얼굴, 시간대를 바꾼다. 닉네임은 저장할 때 한 번 더 중복을 확인한다 | O-3, C-2, 앱 실행 |
-| DELETE | /users/me | 계정을 바로 지운다. 되돌릴 수 없다. 애플 계정이면 애플 토큰도 폐기한다 | C-3 |
+| DELETE | /users/me | 계정을 바로 지운다. 되돌릴 수 없다. 애플 계정이면 탈퇴 직전에 받은 authorization code로 애플 토큰도 폐기한다 | C-3 |
 
 시간대가 바뀌었으면 앱은 PATCH /users/me가 끝난 뒤 홈 API를 부른다. 동시에 부르면 옛 날짜로 오늘 깨어날 집안일을 고른다.
 

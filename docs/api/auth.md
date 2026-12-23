@@ -7,7 +7,7 @@
 | POST | `/auth/login` | `LoginDto` | `LoginResponseDto` |
 | POST | `/auth/refresh` | `ReissueTokenDto` | `ReissueTokenResponseDto` |
 | POST | `/auth/logout` | `LogoutDto` | 없음 |
-| DELETE | `/users/me` | 없음 | 없음 |
+| DELETE | `/users/me` | `DeleteMyAccountDto` | 없음 |
 
 ## POST /auth/login
 
@@ -17,15 +17,11 @@ ID 토큰을 검증하고 우리 서버의 토큰을 준다. 처음이면 계정
 | --- | --- | --- | --- |
 | provider | string | O | `google` / `apple` |
 | idToken | string | O | 구글·애플이 준 ID 토큰 |
-| nonce | string | O | 로그인을 시작할 때 앱이 만든 값 |
-| authorizationCode | string | 애플만 | 애플 재발급 토큰으로 바꿔 저장한다 |
 
 ```json
 {
   "provider": "apple",
-  "idToken": "<ID 토큰>",
-  "nonce": "<nonce>",
-  "authorizationCode": "<authorization code>"
+  "idToken": "<ID 토큰>"
 }
 ```
 
@@ -45,8 +41,7 @@ ID 토큰을 검증하고 우리 서버의 토큰을 준다. 처음이면 계정
 
 | 코드 | 언제 |
 | --- | --- |
-| 400 | 애플인데 `authorizationCode`가 없음 |
-| 401 | ID 토큰 검증 실패, 애플 코드 교환 실패 |
+| 401 | ID 토큰 검증 실패 |
 
 ## POST /auth/refresh
 
@@ -87,7 +82,17 @@ ID 토큰을 검증하고 우리 서버의 토큰을 준다. 처음이면 계정
 
 계정을 바로 지운다. 되돌릴 수 없다. 화면 C-3. 경로만 유저 아래이고 코드는 `auth`에 둔다.
 
-요청 본문 없음. 응답 200, `data`는 `null`
+| 필드 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| authorizationCode | string | 애플만 | 탈퇴 직전에 애플 인증을 한 번 더 해서 받은 값. 구글 계정은 본문 없이 보낸다 |
 
-- 애플 계정이면 애플 토큰도 폐기한다. 폐기에 실패해도 계정은 지우고 로그를 남긴다 (제안).
+응답 200, `data`는 `null`
+
+- 애플 계정이면 `authorizationCode`를 애플 토큰으로 바꿔 바로 폐기한다. 토큰은 저장하지 않는다.
+- 바꿔서 받은 애플 계정(`sub`)이 지금 계정과 다르면 폐기하지 않는다 (제안).
+- 폐기에 실패해도 계정은 지우고 로그를 남긴다 (제안).
 - 나머지 데이터는 FK의 `ON DELETE CASCADE`로 지워진다.
+
+| 코드 | 언제 |
+| --- | --- |
+| 400 | 애플 계정인데 `authorizationCode`가 없음 |

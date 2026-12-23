@@ -48,7 +48,6 @@
 | onboarded_at | TIMESTAMP | NULL | 온보딩을 끝낸 시각. NULL이면 온보딩 화면으로 보낸다 |
 | first_kill_at | TIMESTAMP | NULL | 첫 처치 시각. 알림 권한 요청(S-6)을 띄울지 판단 |
 | last_picked_on | DATE | NULL | 오늘 깨어날 집안일을 마지막으로 고른 날. 사용자의 현지 날짜 |
-| apple_refresh_token | TEXT | NULL | 애플 재발급 토큰. 암호화해 저장한다. 계정을 삭제할 때 애플에 폐기를 요청하는 데 쓴다. 구글 계정은 NULL |
 | created_at | TIMESTAMP | NOT NULL |  |
 
 계정을 삭제하면 행을 바로 지운다. user_id로 users를 가리키는 모든 테이블은 ON DELETE CASCADE로 함께 지워진다.
@@ -556,11 +555,11 @@ daily의 문구에는 몬스터 하나와 그 집안일 이름을 넣는다. 첫
 
 ## 12/23 점검에서 바뀐 것
 
-이유는 `design-review.md`에 있다. 마이그레이션은 `ApplyDesignReview`다. 거기서 넣은 user_devices.installation_id는 쓰지 않기로 해 `DropDeviceInstallationId`에서 지운다.
+이유는 `design-review.md`에 있다. 마이그레이션은 `ApplyDesignReview`다. 거기서 넣은 user_devices.installation_id는 쓰지 않기로 해 `DropDeviceInstallationId`에서, users.apple_refresh_token은 `DropAppleRefreshToken`에서 지운다.
 
 | 명세 | 테이블 | 바뀐 것 |
 | --- | --- | --- |
-| A | users | last_picked_on, apple_refresh_token 추가 |
+| A | users | last_picked_on 추가 |
 | A~F | user_id FK 8개 | ON DELETE CASCADE. refresh_tokens에는 이미 있다 |
 | C | user_chores | UNIQUE(user_id, template_id) WHERE deleted_at IS NULL 추가 |
 | C | chore_records | request_id와 UNIQUE(user_id, request_id) 추가 |
