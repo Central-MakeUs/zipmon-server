@@ -31,7 +31,7 @@
 {
   "choreTemplates": [
     {
-      "id": 33,
+      "id": 31,
       "name": "변기 청소",
       "zoneCode": "bath_toilet",
       "furnitureCode": "toilet",
@@ -134,7 +134,7 @@
 | templateIds | number[] | O | 고른 기본 집안일의 id. 겹치면 400. 빈 배열도 된다 |
 
 ```json
-{ "templateIds": [3, 12, 33] }
+{ "templateIds": [3, 12, 31] }
 ```
 
 응답 200
@@ -164,7 +164,7 @@
   "chores": [
     {
       "id": 31,
-      "templateId": 33,
+      "templateId": 31,
       "name": "변기 청소",
       "zoneCode": "bath_toilet",
       "status": "asleep",
@@ -197,7 +197,7 @@
 ```json
 {
   "id": 31,
-  "templateId": 33,
+  "templateId": 31,
   "name": "변기 청소",
   "zoneCode": "bath_toilet",
   "status": "asleep",
@@ -256,7 +256,7 @@
 추천에서 추가:
 
 ```json
-{ "templateId": 33, "cycleDays": 10 }
+{ "templateId": 31, "cycleDays": 10 }
 ```
 
 응답 201: `GET /chores/{id}`와 같다. 다음 등장일은 추가한 날 + 주기다.

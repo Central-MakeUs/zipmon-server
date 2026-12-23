@@ -17,7 +17,7 @@ spincell-server 에서 가져온 규칙이라 예시의 도메인 이름은 spin
 |---|---|
 | 런타임 | Node **22 이상**(`.nvmrc`), npm >= 10 |
 | 프레임워크 | NestJS 11, TypeORM 0.3, PostgreSQL 16 |
-| 실행 | `docker compose up -d` → `npm run migration:run` → `npm run start:local` |
+| 실행 | `docker compose up -d` → `npm run migration:run` → `npm run seed:run` → `npm run start:local` |
 | 검증 | `npm test` · `npm run lint` · `npm run build` |
 
 환경은 `NODE_ENV`(local·development·production)로 `.env.${NODE_ENV}` → `.env` 순으로 읽는다. 키 목록은 `.env.example`.
@@ -40,7 +40,7 @@ spincell-server 에서 가져온 규칙이라 예시의 도메인 이름은 spin
 | `bosses` | 이번 주 큰 몬스터 | `WeeklyBossModel`(weekly_bosses) |
 | `rewards` | 기념품 | `RewardItemModel`(reward_items), `UserRewardModel`(user_rewards) |
 | `common` | 봉투·예외 필터·파이프·설정 | `BaseModel` |
-| `database` | 마이그레이션 연결·실행, 네이밍 전략 | — |
+| `database` | 마이그레이션·마스터 시드 실행, 네이밍 전략 | — |
 
 아래 셋은 정했지만 아직 폴더가 없다. 해당 API 를 만들 때 함께 만든다. 엔티티는 갖지 않는다.
 
@@ -92,6 +92,7 @@ spincell-server 에서 가져온 규칙이라 예시의 도메인 이름은 spin
 - **구조 변경은 마이그레이션으로만 한다.** `DB_SYNCHRONIZE=false`가 기본이다.
   엔티티 수정 → `npm run migration:generate -- src/database/migrations/<이름>` → SQL 검토 → `npm run migration:run` → 테스트.
   적용된 마이그레이션 파일은 고치지 않는다.
+- 마스터 데이터는 `src/database/const/*-seed.const.ts`를 고치고 `npm run seed:run`으로 넣는다. 기본 집안일의 `id`는 `user_chores`가 가리키므로 바꾸거나 다시 쓰지 않는다.
 - 엔티티 속성은 camelCase, DB 컬럼은 snake_case 다(`SnakeNamingStrategy`). 앱 연결과 마이그레이션 연결이 둘 다 이 전략을 쓴다.
 - 날짜만 있는 컬럼(`date`)은 엔티티에서 `string`(`'2026-12-23'`)이다. 사용자의 현지 날짜이고 `users.timezone`으로 계산한다.
 - **PostgreSQL은 FK에 인덱스를 만들지 않는다.** 새 FK로 조회하면 인덱스를 같이 본다.

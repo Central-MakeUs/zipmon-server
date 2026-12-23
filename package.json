@@ -20,6 +20,7 @@
     "migration:generate": "node --env-file-if-exists=.env.local -r ts-node/register/transpile-only -r tsconfig-paths/register ./node_modules/typeorm/cli.js migration:generate -d src/database/data-source.ts",
     "migration:show": "node --env-file-if-exists=.env.local -r ts-node/register/transpile-only -r tsconfig-paths/register ./node_modules/typeorm/cli.js migration:show -d src/database/data-source.ts",
     "migration:run": "npm run build && node --env-file-if-exists=.env.local dist/database/run-migrations.js",
+    "seed:run": "npm run build && node --env-file-if-exists=.env.local dist/database/run-seed.js",
     "lint": "eslint \"src/**/*.ts\" --fix",
     "test": "jest",
     "test:watch": "jest --watch",

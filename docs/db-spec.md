@@ -191,7 +191,7 @@
 | cycle_days | SMALLINT | NOT NULL, CHECK 1~90 | 기본 주기(일). 1이면 매일 하는 일이고 하루 상한에 세지 않는다 |
 | base_minutes | SMALLINT | NOT NULL | 기본 시간(분) |
 | steps | TEXT[] | NOT NULL | 단계 문구 0~5개의 문자열 배열. 첫 값이 첫 동작 |
-| sort | SMALLINT | NOT NULL |  |
+| sort | SMALLINT | NOT NULL | 구역 안에서의 순서 |
 
 집안일의 구역은 가구가 아니라 zone_code로 정한다. 샤워부스처럼 가구 하나를 두 구역의 집안일이 같이 쓰는 경우가 있기 때문이다.
 
