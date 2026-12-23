@@ -1,4 +1,5 @@
 import { INestApplication, Logger } from '@nestjs/common';
+import { SchedulerRegistry } from '@nestjs/schedule';
 import { Test } from '@nestjs/testing';
 import { AppModule } from 'src/app.module';
 import { configureApp } from 'src/common/config/app.config';
@@ -23,6 +24,11 @@ export async function createE2eApp(): Promise<INestApplication<App>> {
   const app = moduleRef.createNestApplication<INestApplication<App>>();
   configureApp(app);
   await app.init();
+
+  /** 테스트가 시계를 돌리는 동안 크론이 끼어들지 않게 멈춘다. 크론이 부르는 서비스는 테스트가 직접 부른다. */
+  for (const job of app.get(SchedulerRegistry).getCronJobs().values()) {
+    await job.stop();
+  }
 
   return app;
 }

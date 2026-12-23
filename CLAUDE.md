@@ -27,7 +27,7 @@ spincell-server 에서 가져온 규칙이라 예시의 도메인 이름은 spin
 ## 2. 도메인 모듈
 
 `src/`의 최상위 폴더 하나가 도메인 하나다. `app.module.ts`가 전부 import 한다.
-API 는 `auth`만 만들었다. 나머지는 **엔티티와 모듈만** 있다 — `docs/api/`의 모듈별 명세를 보고 붙인다.
+API 36개와 알림 크론을 모두 만들었다. 요청·응답은 `docs/api/`의 모듈별 명세가 기준이다.
 
 | 모듈 | 하는 일 | 엔티티 (테이블) |
 |---|---|---|
@@ -39,16 +39,11 @@ API 는 `auth`만 만들었다. 나머지는 **엔티티와 모듈만** 있다 �
 | `cleanings` | 혼자 대청소 | `CleaningEventModel`(cleaning_events) |
 | `bosses` | 이번 주 큰 몬스터 | `WeeklyBossModel`(weekly_bosses) |
 | `rewards` | 기념품 | `RewardItemModel`(reward_items), `UserRewardModel`(user_rewards) |
+| `records` | 처치 기록·되돌리기. 기록, 다음 등장일, 큰 몬스터 칸, 기념품을 한 트랜잭션으로 묶는다. `cleanings`의 체크도 이것을 쓴다 (`ChoreRecordModel`은 `chores`에 둔다) | — |
+| `reminders` | 저녁·일요일 알림 크론. 대상자와 문구를 정하고 발송은 `notifications`(FCM)에 맡긴다 | — |
 | `auth-token` | 액세스 토큰 발급·검증과 `AccessTokenGuard`·`@UserId()`. 다른 도메인 모듈을 import 하지 않는다 | — |
 | `common` | 봉투·예외 필터·파이프·설정 | `BaseModel` |
 | `database` | 마이그레이션·마스터 시드 실행, 네이밍 전략 | — |
-
-아래 둘은 정했지만 아직 폴더가 없다. 해당 API 를 만들 때 함께 만든다. 엔티티는 갖지 않는다.
-
-| 모듈 | 하는 일 |
-|---|---|
-| `records` | 처치 기록·되돌리기. 기록, 다음 등장일, 큰 몬스터 칸, 기념품을 한 트랜잭션으로 묶는다. `cleanings`의 체크도 이것을 쓴다 (`ChoreRecordModel`은 `chores`에 둔다) |
-| `reminders` | 저녁·일요일 알림 크론. 대상자와 문구를 정하고 발송은 `notifications`(FCM)에 맡긴다 |
 
 - 엔티티 클래스명은 **단수 + Model**. 테이블 이름은 `@Entity('user_chores')`처럼 DB 명세의 이름을 직접 적는다.
 - 모든 엔티티는 `BaseModel` 상속(`id`, `createdAt`, `updatedAt`). 예외는 문자열이 PK 인 마스터 테이블 5개
@@ -67,7 +62,9 @@ API 는 `auth`만 만들었다. 나머지는 **엔티티와 모듈만** 있다 �
   ```
 
   엔티티 파일끼리의 import(`ChoreRecordModel` → `CleaningEventModel`)는 모듈 import 가 아니라서 이 방향과 무관하다.
-- 경로와 모듈이 다른 핸들러가 둘 있다. `GET /users/me/room`은 `chores`, `DELETE /users/me`는 애플 토큰을 폐기해야 해서 `auth`에 둔다.
+- 한 사용자의 집안일·기록·대청소·큰 몬스터를 바꾸는 트랜잭션은 `UsersService.getUserForUpdate`로 사용자 행을 잠그고 시작한다. 칸 수와 오늘 몫을 여러 행에서 세기 때문이다.
+- 삭제한 집안일의 이름도 기록에 나와야 하므로, `user_chores`를 조인하는 기록 조회는 `withDeleted`를 쓴다.
+- 경로와 모듈이 다른 핸들러가 셋 있다. `GET /users/me/room`은 `chores`, `POST /chores/{id}/records`는 `records`, `DELETE /users/me`는 애플 토큰을 폐기해야 해서 `auth`에 둔다.
 
 ---
 

@@ -30,7 +30,7 @@ npm run start:local           # http://localhost:3000/health , /api (Swagger)
 | `npm run migration:show` | 적용 여부 확인 |
 | `npm run seed:run` | 빌드 후 마스터 데이터(`src/database/const/`)를 DB 에 맞춘다. 여러 번 돌려도 된다 |
 
-## 인증 환경변수
+## 인증·푸시 환경변수
 
 `.env.local`에 넣는다. 값은 코드·문서·커밋에 적지 않는다.
 
@@ -40,6 +40,7 @@ npm run start:local           # http://localhost:3000/health , /api (Swagger)
 | `GOOGLE_CLIENT_IDS` | 구글 로그인 | iOS·Android·웹 클라이언트 ID를 콤마로 구분 |
 | `APPLE_CLIENT_IDS` | 애플 로그인 | 앱 번들 ID, 웹용 Services ID를 콤마로 구분. **앱 번들 ID를 맨 앞에** 둔다(탈퇴할 때 쓴다) |
 | `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | 애플 계정 탈퇴 | 애플 개발자 계정의 Sign in with Apple 키. `.p8` 내용의 줄바꿈은 `\n`으로 적는다 |
+| `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY` | 푸시 알림. 하나라도 없으면 알림을 보내지 않는다 | Firebase 서비스 계정 JSON 의 `project_id`, `client_email`, `private_key` |
 
 로그인하면 `user_sections`를 만들기 때문에 `npm run seed:run`을 먼저 돌려야 한다.
 

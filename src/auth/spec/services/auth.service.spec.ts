@@ -1,7 +1,7 @@
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AuthTokenService } from 'src/auth-token/auth-token.service';
-import { NotificationsService } from 'src/notifications/notifications.service';
+import { NotificationsService } from 'src/notifications/services/notifications.service';
 import { Provider } from 'src/users/const/providers.const';
 import { UsersService } from 'src/users/users.service';
 import { RefreshTokensRepository } from '../../repositories/refresh-tokens.repository';

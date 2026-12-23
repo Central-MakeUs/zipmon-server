@@ -13,3 +13,17 @@ export const DAILY_AWAKE_ZONE_LIMIT = 5;
 
 /** 한 번에 같이 시작할 수 있는 집안일 수. 타이머는 집안일마다 따로 돌고 기록도 따로 남는다(H-1d~H-1l). */
 export const MULTI_START_LIMIT = 2;
+
+/** `user_chores.name` 컬럼 길이. */
+export const CHORE_NAME_MAX_LENGTH = 30;
+export const CHORE_STEP_MAX_LENGTH = 50;
+
+/** 기본 시간(분)의 범위. */
+export const BASE_MINUTES_MIN = 1;
+export const BASE_MINUTES_MAX = 180;
+
+/** 미룰 수 있는 날 수(S-7). */
+export const SNOOZE_DAYS = [1, 3, 7];
+
+/** 집안일 상세(M-3)에 보여 주는 최근 기록 수. */
+export const RECENT_RECORDS_LIMIT = 3;

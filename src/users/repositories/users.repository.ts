@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import { Provider } from '../const/providers.const';
 import { UserModel } from '../entities/users.entity';
 
@@ -22,6 +22,35 @@ export class UsersRepository {
     return this.usersRepository.findOne({
       where: { authProvider, providerUid },
     });
+  }
+
+  async findByNickname(nickname: string): Promise<UserModel | null> {
+    return this.usersRepository.findOne({ where: { nickname } });
+  }
+
+  async findTimeZones(): Promise<string[]> {
+    const rows = await this.usersRepository
+      .createQueryBuilder('user')
+      .select('DISTINCT user.timezone', 'timezone')
+      .getRawMany<{ timezone: string }>();
+
+    return rows.map((row) => row.timezone);
+  }
+
+  async findOnboardedByTimeZones(timeZones: string[]): Promise<UserModel[]> {
+    if (timeZones.length === 0) return [];
+
+    return this.usersRepository.find({
+      where: { timezone: In(timeZones), onboardedAt: Not(IsNull()) },
+      order: { id: 'ASC' },
+    });
+  }
+
+  async update(
+    id: number,
+    values: Partial<Pick<UserModel, 'nickname' | 'avatarNo' | 'timezone'>>,
+  ): Promise<void> {
+    await this.usersRepository.update({ id }, values);
   }
 
   async deleteById(id: number): Promise<void> {

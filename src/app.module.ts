@@ -19,6 +19,8 @@ import { SnakeNamingStrategy } from './database/snake-naming.strategy';
 import { PushLogModel } from './notifications/entities/push-log.entity';
 import { UserDeviceModel } from './notifications/entities/user-device.entity';
 import { NotificationsModule } from './notifications/notifications.module';
+import { RecordsModule } from './records/records.module';
+import { RemindersModule } from './reminders/reminders.module';
 import { RewardItemModel } from './rewards/entities/reward-item.entity';
 import { UserRewardModel } from './rewards/entities/user-reward.entity';
 import { RewardsModule } from './rewards/rewards.module';
@@ -125,9 +127,11 @@ export const APP_ENTITIES = [
     NotificationsModule,
     SectionsModule,
     ChoresModule,
-    CleaningsModule,
-    BossesModule,
     RewardsModule,
+    BossesModule,
+    RecordsModule,
+    CleaningsModule,
+    RemindersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

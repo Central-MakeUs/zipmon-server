@@ -1,0 +1,330 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { ChoreRecordModel } from 'src/chores/entities/chore-record.entity';
+import { ChoreRecordsService } from 'src/chores/services/chore-records.service';
+import {
+  addDays,
+  getLocalDate,
+  getWeekStart,
+} from 'src/common/utils/local-date';
+import { RewardKind } from 'src/rewards/const/reward-kind.const';
+import { RewardsService } from 'src/rewards/rewards.service';
+import { UserModel } from 'src/users/entities/users.entity';
+import { UsersService } from 'src/users/users.service';
+import { DataSource, EntityManager } from 'typeorm';
+import {
+  BOSS_DAILY_CELL_LIMIT,
+  BOSS_TOTAL_CELLS,
+  getReducedCells,
+  TOP_CHORES_LIMIT,
+} from './const/boss.const';
+import { BossStatus } from './const/boss-status.const';
+import { BOSSES_MESSAGE } from './const/bosses-message.const';
+import { BossRecordEffectResponseDto } from './dto/response/boss-record-effect-response.dto';
+import {
+  GetCurrentBossResponseDto,
+  LastWeekBossResponseDto,
+} from './dto/response/get-current-boss-response.dto';
+import {
+  GetWeeklySummaryResponseDto,
+  TopChoreResponseDto,
+} from './dto/response/get-weekly-summary-response.dto';
+import { WeeklyBossModel } from './entities/weekly-boss.entity';
+import { WeeklyBossesRepository } from './repositories/weekly-bosses.repository';
+
+@Injectable()
+export class BossesService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly usersService: UsersService,
+    private readonly choreRecordsService: ChoreRecordsService,
+    private readonly rewardsService: RewardsService,
+    private readonly weeklyBossesRepository: WeeklyBossesRepository,
+  ) {}
+
+  async getCurrentBoss(userId: number): Promise<GetCurrentBossResponseDto> {
+    const user = await this.usersService.getUserById(userId);
+    const today = getLocalDate(new Date(), user.timezone);
+    const weekStart = getWeekStart(today);
+    const boss = await this.dataSource.transaction(async (manager) => {
+      await this.usersService.getUserForUpdate(manager, userId);
+
+      return this.findOrCreateBoss(manager, userId, weekStart);
+    });
+
+    const [records, reward, lastWeek] = await Promise.all([
+      this.findWeekRecords(user, weekStart),
+      this.rewardsService.findEarnedReward(
+        userId,
+        RewardKind.WEEKLY_TROPHY,
+        weekStart,
+      ),
+      this.findLastWeek(user, addDays(weekStart, -7)),
+    ]);
+    const isDefeated = boss.status === BossStatus.DEFEATED;
+    const doneDates = this.toDoneDates(records, user);
+    const remainingCells = this.getRemainingCells(boss, doneDates);
+    const todayCount = doneDates.filter((date) => date === today).length;
+
+    return {
+      boss: {
+        weekStart,
+        weekEnd: addDays(weekStart, 6),
+        status: isDefeated ? BossStatus.DEFEATED : BossStatus.ACTIVE,
+        totalCells: boss.totalCells,
+        remainingCells,
+        todayRemainingCells: Math.min(
+          remainingCells,
+          Math.max(0, BOSS_DAILY_CELL_LIMIT - todayCount),
+        ),
+        defeatedAt: boss.defeatedAt,
+        reward:
+          isDefeated && reward
+            ? {
+                code: reward.reward.code,
+                name: reward.reward.name,
+                earnedAt: reward.earnedAt,
+              }
+            : null,
+      },
+      records: records.map((record, index) => ({
+        id: record.id,
+        choreId: record.userChoreId,
+        choreName: record.userChore.name,
+        zoneCode: record.userChore.zoneCode,
+        source: record.source,
+        doneAt: record.doneAt,
+        doneOn: doneDates[index],
+      })),
+      lastWeek,
+    };
+  }
+
+  async getWeeklySummary(
+    weekStart: string,
+    userId: number,
+  ): Promise<GetWeeklySummaryResponseDto> {
+    /** 2026-02-31 처럼 없는 날짜는 다른 날로 바뀌어 나오므로 같은지 보면 함께 걸러진다. */
+    if (
+      !/^20\d{2}-\d{2}-\d{2}$/.test(weekStart) ||
+      Number.isNaN(Date.parse(`${weekStart}T00:00:00Z`)) ||
+      getWeekStart(weekStart) !== weekStart
+    ) {
+      throw new BadRequestException(BOSSES_MESSAGE.INVALID_WEEK_START);
+    }
+
+    const user = await this.usersService.getUserById(userId);
+    const [records, boss] = await Promise.all([
+      this.findWeekRecords(user, weekStart),
+      this.weeklyBossesRepository.findByWeekStart(userId, weekStart),
+    ]);
+
+    const choreMap = new Map<number, TopChoreResponseDto>();
+    for (const { userChoreId, userChore } of records) {
+      choreMap.set(userChoreId, {
+        choreId: userChoreId,
+        name: userChore.name,
+        count: (choreMap.get(userChoreId)?.count ?? 0) + 1,
+      });
+    }
+    const topChores = [...choreMap.values()]
+      .sort((a, b) => b.count - a.count || a.choreId - b.choreId)
+      .slice(0, TOP_CHORES_LIMIT);
+
+    return {
+      weekStart,
+      weekEnd: addDays(weekStart, 6),
+      doneCount: records.length,
+      activeDates: [...new Set(this.toDoneDates(records, user))],
+      topChores,
+      otherCount:
+        records.length - topChores.reduce((sum, chore) => sum + chore.count, 0),
+      boss:
+        boss?.status === BossStatus.DEFEATED && boss.defeatedAt
+          ? { totalCells: boss.totalCells, defeatedAt: boss.defeatedAt }
+          : null,
+    };
+  }
+
+  /** 새 처치 기록을 넣은 뒤에 부른다. 남은 칸이 0이 되면 재우고 기념품을 준다. 사용자 행이 잠겨 있어야 한다. */
+  async applyRecord(
+    manager: EntityManager,
+    user: UserModel,
+    record: ChoreRecordModel,
+  ): Promise<void> {
+    const weekStart = getWeekStart(getLocalDate(record.doneAt, user.timezone));
+    const boss = await this.findOrCreateBoss(manager, user.id, weekStart);
+    if (boss.status === BossStatus.DEFEATED) return;
+
+    const records = await this.findWeekRecords(user, weekStart, manager);
+    if (this.getRemainingCells(boss, this.toDoneDates(records, user)) > 0) {
+      return;
+    }
+
+    await this.weeklyBossesRepository.updateDefeated(
+      boss.id,
+      record.doneAt,
+      manager,
+    );
+    await this.rewardsService.grantReward(
+      manager,
+      user.id,
+      RewardKind.WEEKLY_TROPHY,
+      weekStart,
+      record.doneAt,
+    );
+  }
+
+  /**
+   * 그 처치가 큰 몬스터에 준 변화. 저장하지 않고 그 기록까지의 칸을 다시 센다 —
+   * 같은 요청이 다시 와도 처음과 같은 답을 주기 위해서다.
+   */
+  async getRecordEffect(
+    manager: EntityManager,
+    user: UserModel,
+    record: ChoreRecordModel,
+  ): Promise<BossRecordEffectResponseDto> {
+    const weekStart = getWeekStart(getLocalDate(record.doneAt, user.timezone));
+    const boss = await this.findOrCreateBoss(manager, user.id, weekStart);
+    const records = await this.findWeekRecords(user, weekStart, manager);
+    const doneDates = this.toDoneDates(records, user);
+    const index = records.findIndex((item) => item.id === record.id);
+    const before = Math.min(
+      boss.totalCells,
+      getReducedCells(doneDates.slice(0, index)),
+    );
+    const after = Math.min(
+      boss.totalCells,
+      getReducedCells(doneDates.slice(0, index + 1)),
+    );
+    const defeatedTime = boss.defeatedAt?.getTime() ?? Infinity;
+    const doneTime = record.doneAt.getTime();
+    const isDefeatedNow = defeatedTime === doneTime;
+    const reward = isDefeatedNow
+      ? await this.rewardsService.findEarnedReward(
+          user.id,
+          RewardKind.WEEKLY_TROPHY,
+          weekStart,
+          manager,
+        )
+      : null;
+
+    return {
+      reducedCells: defeatedTime < doneTime ? 0 : after - before,
+      remainingCells: defeatedTime <= doneTime ? 0 : boss.totalCells - after,
+      totalCells: boss.totalCells,
+      isDefeatedNow,
+      reward: reward
+        ? { code: reward.reward.code, name: reward.reward.name }
+        : null,
+    };
+  }
+
+  /** 이번 주 큰 몬스터의 칸. `cleaningEventId` 를 주면 그 대청소가 줄인 칸도 센다. */
+  async getCurrentCells(
+    manager: EntityManager,
+    user: UserModel,
+    now: Date,
+    cleaningEventId?: number,
+  ): Promise<{
+    status: BossStatus;
+    totalCells: number;
+    remainingCells: number;
+    reducedByCleaning: number;
+  }> {
+    const weekStart = getWeekStart(getLocalDate(now, user.timezone));
+    const boss = await this.findOrCreateBoss(manager, user.id, weekStart);
+    const records = await this.findWeekRecords(user, weekStart, manager);
+    const doneDates = this.toDoneDates(records, user);
+    const otherDates = doneDates.filter(
+      (_date, index) =>
+        cleaningEventId === undefined ||
+        records[index].cleaningEventId !== cleaningEventId,
+    );
+
+    return {
+      status:
+        boss.status === BossStatus.DEFEATED
+          ? BossStatus.DEFEATED
+          : BossStatus.ACTIVE,
+      totalCells: boss.totalCells,
+      remainingCells: this.getRemainingCells(boss, doneDates),
+      reducedByCleaning:
+        Math.min(boss.totalCells, getReducedCells(doneDates)) -
+        Math.min(boss.totalCells, getReducedCells(otherDates)),
+    };
+  }
+
+  /** 새 주의 것을 만들면서 지난 것을 끝낸다. 사용자 행이 잠겨 있어야 둘이 생기지 않는다. */
+  private async findOrCreateBoss(
+    manager: EntityManager,
+    userId: number,
+    weekStart: string,
+  ): Promise<WeeklyBossModel> {
+    const boss = await this.weeklyBossesRepository.findByWeekStart(
+      userId,
+      weekStart,
+      manager,
+    );
+    if (boss) return boss;
+
+    await this.weeklyBossesRepository.expireBefore(userId, weekStart, manager);
+    await this.weeklyBossesRepository.create(
+      userId,
+      weekStart,
+      BOSS_TOTAL_CELLS,
+      manager,
+    );
+
+    return manager.findOneByOrFail(WeeklyBossModel, { userId, weekStart });
+  }
+
+  private async findLastWeek(
+    user: UserModel,
+    weekStart: string,
+  ): Promise<LastWeekBossResponseDto | null> {
+    const boss = await this.weeklyBossesRepository.findByWeekStart(
+      user.id,
+      weekStart,
+    );
+    if (!boss || boss.status === BossStatus.DEFEATED) return null;
+
+    const records = await this.findWeekRecords(user, weekStart);
+    const doneDates = this.toDoneDates(records, user);
+
+    return {
+      weekStart,
+      totalCells: boss.totalCells,
+      reducedCells: Math.min(boss.totalCells, getReducedCells(doneDates)),
+      doneCount: records.length,
+      activeDates: [...new Set(doneDates)],
+    };
+  }
+
+  private async findWeekRecords(
+    user: UserModel,
+    weekStart: string,
+    manager?: EntityManager,
+  ): Promise<ChoreRecordModel[]> {
+    return this.choreRecordsService.findRecordsBetween(
+      user.id,
+      weekStart,
+      addDays(weekStart, 6),
+      user.timezone,
+      manager,
+    );
+  }
+
+  private toDoneDates(records: ChoreRecordModel[], user: UserModel): string[] {
+    return records.map((record) => getLocalDate(record.doneAt, user.timezone));
+  }
+
+  /** 재운 뒤에 기록을 되돌려도 재운 상태는 그대로다. */
+  private getRemainingCells(
+    boss: WeeklyBossModel,
+    doneDates: string[],
+  ): number {
+    if (boss.status === BossStatus.DEFEATED) return 0;
+
+    return Math.max(0, boss.totalCells - getReducedCells(doneDates));
+  }
+}
