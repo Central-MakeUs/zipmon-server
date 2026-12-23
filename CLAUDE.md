@@ -1,0 +1,111 @@
+# 집안일 몬스터(zip-mon) 백엔드 — 에이전트 컨텍스트
+
+집안일을 몬스터로 보여 주는 앱(웹을 React Native 웹뷰로 감싼 앱)이 쓰는 **NestJS + PostgreSQL REST API 서버**.
+
+프로젝트 구조·코드 컨벤션·코드 단락 규칙은 아래 세 파일에 있고, 코드를 쓰기 전에 따른다.
+spincell-server 에서 가져온 규칙이라 예시의 도메인 이름은 spincell 것이다 — 각 파일 머리의 "zip-mon 에서 다른 점"을 먼저 본다.
+
+@.claude/rules/project-structure.md
+@.claude/rules/code-conventions.md
+@.claude/rules/code-paragraphs.md
+
+---
+
+## 1. 스택·명령어
+
+| 항목 | 값 |
+|---|---|
+| 런타임 | Node **22 이상**(`.nvmrc`), npm >= 10 |
+| 프레임워크 | NestJS 11, TypeORM 0.3, PostgreSQL 16 |
+| 실행 | `docker compose up -d` → `npm run migration:run` → `npm run start:local` |
+| 검증 | `npm test` · `npm run lint` · `npm run build` |
+
+환경은 `NODE_ENV`(local·development·production)로 `.env.${NODE_ENV}` → `.env` 순으로 읽는다. 키 목록은 `.env.example`.
+
+---
+
+## 2. 도메인 모듈
+
+`src/`의 최상위 폴더 하나가 도메인 하나다. `app.module.ts`가 전부 import 한다.
+지금은 **엔티티와 모듈만** 있다 — 컨트롤러·서비스·리포지토리는 `docs/api-list.md`를 보고 붙인다.
+
+| 모듈 | 하는 일 | 엔티티 (테이블) |
+|---|---|---|
+| `users` | 계정·닉네임·아바타 | `UserModel`(users) |
+| `auth` | 소셜 로그인(OIDC ID 토큰)·토큰 재발급 | `RefreshTokenModel`(refresh_tokens) |
+| `notifications` | 푸시 기기·보낸 알림 기록 | `UserDeviceModel`(user_devices), `PushLogModel`(push_logs) |
+| `sections` | 섹션·구역·가구 마스터, 사용자가 가진 섹션 | `SectionModel`(sections), `MonsterTypeModel`(monster_types), `ZoneModel`(zones), `FurnitureModel`(furniture), `UserSectionModel`(user_sections) |
+| `chores` | 기본 집안일, 내 집안일, 처치 기록 | `ChoreTemplateModel`(chore_templates), `UserChoreModel`(user_chores), `ChoreRecordModel`(chore_records) |
+| `cleanings` | 혼자 대청소 | `CleaningEventModel`(cleaning_events) |
+| `bosses` | 이번 주 큰 몬스터 | `WeeklyBossModel`(weekly_bosses) |
+| `rewards` | 기념품 | `RewardItemModel`(reward_items), `UserRewardModel`(user_rewards) |
+| `common` | 봉투·예외 필터·파이프·설정 | `BaseModel` |
+| `database` | 마이그레이션 연결·실행, 네이밍 전략 | — |
+
+- 엔티티 클래스명은 **단수 + Model**. 테이블 이름은 `@Entity('user_chores')`처럼 DB 명세의 이름을 직접 적는다.
+- 모든 엔티티는 `BaseModel` 상속(`id`, `createdAt`, `updatedAt`). 예외는 문자열이 PK 인 마스터 테이블 5개
+  (`sections`·`monster_types`·`zones`·`furniture`·`reward_items`).
+- 모듈 import 방향(위가 아래를 import 한다. 아래가 위를 import 하면 순환이다):
+
+  ```
+  상위   bosses · rewards
+         cleanings
+         chores
+         sections · notifications
+         auth
+  하위   users
+  ```
+
+  엔티티 파일끼리의 import(`ChoreRecordModel` → `CleaningEventModel`)는 모듈 import 가 아니라서 이 방향과 무관하다.
+
+---
+
+## 3. API 계약
+
+- 앱 REST 는 `/api/v1/*` — `@Controller('api/v1/chores')`. `health`만 맨경로다.
+- 성공 응답은 `ResponseInterceptor`가 `{ statusCode, message, data }`로 감싼다.
+- **에러 `message`는 언제나 문자열이다.** ValidationPipe 배열 메시지는 `to-message-string.ts`로 합쳐 내보낸다.
+- 전역 `ValidationPipe`: `whitelist`, `forbidNonWhitelisted`, `transform`, `enableImplicitConversion: true`.
+- Swagger 는 `/api`. 운영(`NODE_ENV=production`)에서는 띄우지 않는다.
+- CORS 는 `CORS_ORIGINS`에 적은 출처만 연다. 비어 있으면 닫혀 있다.
+
+---
+
+## 4. DB·엔티티
+
+- PostgreSQL + TypeORM. `DATABASE_URL` 또는 개별 `DB_HOST` 등.
+- **`autoLoadEntities`를 쓰지 않는다.** 새 엔티티는 `app.module.ts`의 `APP_ENTITIES` 배열에 **반드시** 추가한다.
+  `src/spec/app.module.entities.spec.ts`가 전수 대조한다.
+- **구조 변경은 마이그레이션으로만 한다.** `DB_SYNCHRONIZE=false`가 기본이다.
+  엔티티 수정 → `npm run migration:generate -- src/database/migrations/<이름>` → SQL 검토 → `npm run migration:run` → 테스트.
+  적용된 마이그레이션 파일은 고치지 않는다.
+- 엔티티 속성은 camelCase, DB 컬럼은 snake_case 다(`SnakeNamingStrategy`). 앱 연결과 마이그레이션 연결이 둘 다 이 전략을 쓴다.
+- 날짜만 있는 컬럼(`date`)은 엔티티에서 `string`(`'2026-12-23'`)이다. 사용자의 현지 날짜이고 `users.timezone`으로 계산한다.
+- **PostgreSQL은 FK에 인덱스를 만들지 않는다.** 새 FK로 조회하면 인덱스를 같이 본다.
+
+### 4.1 `docs/db-spec.md`와 코드가 다른 곳
+
+명세는 설계 문서고 코드는 spincell 규칙(`BaseModel`)을 따랐다. 다른 곳은 아래가 전부다.
+
+| 명세 | 코드 | 이유 |
+|---|---|---|
+| id·FK 가 `BIGINT` | `integer` | `BaseModel`의 `@PrimaryGeneratedColumn()`. bigint 는 TypeORM 이 문자열로 돌려준다. `chore_ids`도 `int[]` |
+| `created_at`만 있거나 없는 테이블 | 마스터 5개를 뺀 전부에 `created_at`·`updated_at` | `BaseModel` |
+| `TIMESTAMP` | `timestamptz` | 사용자마다 시간대가 다르다 |
+| (규칙으로만 적힘) 진행 중 대청소는 사용자당 하나 | 부분 유니크 인덱스 `UQ_cleaning_events_user_in_progress` | 동시 요청을 DB 가 막는다 |
+
+---
+
+## 5. 테이블 없이 계산하는 것
+
+몬스터 상태, 하루 5마리, 예상 시간, 큰 몬스터 남은 칸, 화분 단계, 일요일 카드는 저장하지 않고 `user_chores`·`chore_records`에서 계산한다.
+규칙과 숫자는 `docs/db-spec.md`에 있고, 숫자는 각 도메인 `const/`에 둔다.
+
+---
+
+## 6. 금지사항
+
+- **시크릿을 코드·문서·커밋에 넣지 않는다.** 환경변수로만.
+- **레이어**: Controller → Service → Repository. 비즈니스 로직은 Service, Repository는 순수 데이터 접근.
+- **새 `forwardRef()`를 만들지 않는다.**
+- **커밋은 확인받고 한다.** 형식은 `.claude/skills/commit-conventions/`.

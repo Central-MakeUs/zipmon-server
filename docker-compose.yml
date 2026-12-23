@@ -1,0 +1,29 @@
+# 로컬 개발용 의존 서비스만 띄운다 — Postgres.
+#
+#   docker compose up -d
+#   docker compose down          # 컨테이너만 내림 (데이터는 ./postgres-data 에 남음)
+#
+# 앱은 컨테이너에 넣지 않는다. 호스트에서 `npm run start:local` 로 띄우고 여기 뜬 DB 에 붙는다.
+# 접속값은 .env.local 의 DB_* 와 맞아야 한다.
+
+name: zip-mon-local
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: zip-mon-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-zipmon}
+    ports:
+      # 로컬에 이미 Postgres 가 떠 있으면 .env 에 POSTGRES_PORT=55432 처럼 적고 DB_PORT 도 맞춘다.
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - ./postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-zipmon}']
+      interval: 5s
+      timeout: 5s
+      retries: 10

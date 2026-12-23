@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "declaration": true,
+    "removeComments": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2023",
+    "sourceMap": true,
+    "outDir": "./dist",
+    "baseUrl": "./",
+    "incremental": true,
+    "tsBuildInfoFile": "./dist/tsconfig.build.tsbuildinfo",
+    "skipLibCheck": true,
+    "strictNullChecks": true,
+    "forceConsistentCasingInFileNames": true,
+    "noImplicitAny": false,
+    "strictBindCallApply": false,
+    "noFallthroughCasesInSwitch": false,
+    "esModuleInterop": true,
+  },
+  // spec은 제외하지 않는다. 제외하면 typescript-eslint의 projectService가
+  // spec 파일을 "프로젝트 밖"으로 보고 타입 기반 규칙을 테스트 코드에 적용하지 못한다.
+  // 빌드는 tsconfig.build.json이 따로 spec을 제외하므로 dist에는 안 들어간다.
+  "exclude": ["node_modules", "dist", "test", "scripts"]
+}
