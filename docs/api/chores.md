@@ -1,0 +1,349 @@
+# chores: 집안일
+
+테이블: `chore_templates`, `user_chores`, `chore_records`, `users`(오늘 몫을 고른 날, 온보딩)
+
+| 메서드 | 경로 | 요청 DTO | 응답 DTO |
+| --- | --- | --- | --- |
+| GET | `/chore-templates` | 없음 | `GetChoreTemplatesResponseDto` |
+| GET | `/users/me/room` | 없음 | `GetMyRoomResponseDto` |
+| GET | `/chores/today` | 없음 | `GetTodayChoresResponseDto` |
+| PUT | `/chores/selection` | `UpdateChoreSelectionDto` | `UpdateChoreSelectionResponseDto` |
+| GET | `/chores` | 없음 | `GetChoresResponseDto` |
+| GET | `/chores/{id}` | 없음 | `GetChoreDetailResponseDto` |
+| POST | `/chores` | `CreateChoreDto` | `GetChoreDetailResponseDto` |
+| PATCH | `/chores/{id}` | `UpdateChoreDto` | `GetChoreDetailResponseDto` |
+| DELETE | `/chores/{id}` | 없음 | 없음 |
+| PUT | `/chores/{id}/snooze` | `SnoozeChoreDto` | `SnoozeChoreResponseDto` |
+| DELETE | `/chores/{id}/snooze` | 없음 | `SnoozeChoreResponseDto` |
+| POST | `/chores/{id}/wake` | 없음 | `WakeChoreResponseDto` |
+
+- `{id}`가 있는 API는 없거나, 삭제했거나, 다른 사용자의 집안일이면 404다.
+- `/chores/today`와 `/chores/selection`은 `/chores/{id}`보다 먼저 등록한다.
+- 처치 기록은 [records](records.md)에 있다.
+
+## GET /chore-templates
+
+기본 집안일 42개를 준다. 앱 실행, O-4, M-5. 인증: 없음.
+
+응답 200
+
+```json
+{
+  "choreTemplates": [
+    {
+      "id": 33,
+      "name": "변기 청소",
+      "zoneCode": "bath_toilet",
+      "furnitureCode": "toilet",
+      "cycleDays": 7,
+      "baseMinutes": 10,
+      "steps": ["변기에 세제 뿌리기", "변기 안쪽 솔로 문지르기"],
+      "sort": 1
+    }
+  ]
+}
+```
+
+`GET /sections`처럼 `ETag`와 304를 쓴다. 단계 문구를 받기 전에는 `steps`가 빈 배열이다.
+
+## GET /users/me/room
+
+내 방의 모습이다. 화면 H-1, R-1. 경로만 유저 아래이고 코드는 `chores`에 둔다.
+
+응답 200
+
+```json
+{
+  "sectionCodes": ["living", "kitchen", "bath"],
+  "plant": { "stage": "growing", "isWithered": false }
+}
+```
+
+| 필드 | 설명 |
+| --- | --- |
+| plant.stage | `basic` / `growing`(10개 이상) / `flower`(30개 이상) |
+| plant.isWithered | 마지막 처치에서 7일이 지났는지. 기록이 하나도 없으면 `false` (제안) |
+
+## GET /chores/today
+
+오늘의 집안일과 몬스터 상태다. 화면 H-1 ~ H-4. 그날 처음 부르면 오늘 깨어날 집안일을 고른다. `Cache-Control: no-store`.
+
+응답 200
+
+```json
+{
+  "date": "2026-12-23",
+  "todoCount": 1,
+  "sections": [
+    { "sectionCode": "bath", "isAwake": true, "todoCount": 1, "estimatedMinutes": 9 }
+  ],
+  "zones": [
+    {
+      "zoneCode": "bath_toilet",
+      "isAwake": true,
+      "awakeCount": 1,
+      "isGrown": false,
+      "isNew": false,
+      "standFurnitureCode": "toilet"
+    }
+  ],
+  "chores": [
+    {
+      "id": 31,
+      "name": "변기 청소",
+      "zoneCode": "bath_toilet",
+      "status": "overdue",
+      "overdueDays": 2,
+      "estimatedMinutes": 9,
+      "estimateBasis": "average",
+      "lastDurationSec": 540,
+      "steps": ["변기에 세제 뿌리기", "변기 안쪽 솔로 문지르기"]
+    }
+  ],
+  "nextWake": null
+}
+```
+
+| 필드 | 설명 |
+| --- | --- |
+| sections, zones | 내 집안일이 있는 것만 준다. 없는 섹션·구역에는 몬스터를 그리지 않는다 |
+| zones.awakeCount | 몬스터 머리 위 숫자 |
+| zones.isGrown | 커진 모습. 3일 이상 밀린 집안일이 있음 |
+| zones.isNew | 처음 모습. `isGrown`이 `true`면 `false` |
+| zones.standFurnitureCode | 앞에 설 가구. `null`이면 구역 기본 자리 |
+| chores | 깨어 있는 집안일만. 섹션 → 구역 → 많이 밀린 순 (제안) |
+| chores.lastDurationSec | 직전에 걸린 시간. 앱이 3배를 넘었는지 볼 때 쓴다. 없으면 `null` |
+| nextWake | 깨어 있는 집안일이 없을 때만 값이 있다 |
+
+깨어 있는 집안일이 없을 때의 `nextWake`:
+
+```json
+{ "id": 45, "name": "책상 닦기", "zoneCode": "living_desk", "wakeOn": "2026-12-24", "estimatedMinutes": 5 }
+```
+
+`wakeOn`은 다음 등장일과 미룬 날짜 중 늦은 날이다. 하루 5구역에 못 들어 밀린 집안일은 내일로 준다 (제안).
+
+집안일을 하나도 안 골랐으면 `sections`, `zones`, `chores`는 빈 배열이고 `nextWake`는 `null`이다.
+
+## PUT /chores/selection
+
+고른 기본 집안일 전체를 보낸다. 화면 O-4, C-1 "방 다시 꾸미기".
+
+| 필드 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| templateIds | number[] | O | 고른 기본 집안일의 id. 겹치면 400. 빈 배열도 된다 |
+
+```json
+{ "templateIds": [3, 12, 33] }
+```
+
+응답 200
+
+```json
+{ "choreCount": 4, "isOnboarded": true }
+```
+
+- `choreCount`는 직접 추가한 것까지 합친 내 집안일 수다.
+- 목록에 새로 들어온 것은 만들고, 다음 등장일은 오늘이다. 전에 뺀 것이면 그 행을 되살려 템플릿 값으로 되돌린다.
+- 목록에 없는 것은 삭제 처리한다. 추천에서 추가한 집안일(`templateId`가 있는 것)도 해당하므로, 앱은 `GET /chores`로 지금 고른 것을 먼저 표시한다.
+- 직접 추가한 집안일은 건드리지 않는다.
+- 처음 부르면 온보딩을 끝낸 것으로 기록한다.
+
+| 코드 | 언제 |
+| --- | --- |
+| 404 | 없는 `templateId`가 있음 |
+
+## GET /chores
+
+내 집안일 전체를 다음 등장 순으로 준다. 화면 M-1, S-8, H-4b, D-1, D-2.
+
+응답 200
+
+```json
+{
+  "chores": [
+    {
+      "id": 31,
+      "templateId": 33,
+      "name": "변기 청소",
+      "zoneCode": "bath_toilet",
+      "status": "asleep",
+      "overdueDays": 0,
+      "cycleDays": 7,
+      "lastDoneAt": "2026-12-23T11:20:00.000Z",
+      "nextAppearOn": "2026-12-30",
+      "snoozedUntil": null,
+      "baseMinutes": 10,
+      "estimatedMinutes": 9,
+      "estimateBasis": "average",
+      "isDoneToday": true
+    }
+  ]
+}
+```
+
+| 필드 | 설명 |
+| --- | --- |
+| templateId | 직접 추가한 집안일은 `null` |
+| lastDoneAt | 한 번도 안 했으면 `null` |
+| isDoneToday | 오늘 이미 했는지. 깨우기 목록(S-8)에서 빼는 데 쓴다 (제안) |
+
+## GET /chores/{id}
+
+집안일 하나의 상세와 최근 기록 3건이다. 화면 M-3.
+
+응답 200
+
+```json
+{
+  "id": 31,
+  "templateId": 33,
+  "name": "변기 청소",
+  "zoneCode": "bath_toilet",
+  "status": "asleep",
+  "overdueDays": 0,
+  "cycleDays": 7,
+  "lastDoneAt": "2026-12-23T11:20:00.000Z",
+  "nextAppearOn": "2026-12-30",
+  "snoozedUntil": null,
+  "baseMinutes": 10,
+  "estimatedMinutes": 9,
+  "estimateBasis": "average",
+  "isDoneToday": true,
+  "lastDurationSec": 540,
+  "steps": ["변기에 세제 뿌리기", "변기 안쪽 솔로 문지르기"],
+  "recentRecords": [
+    {
+      "id": 120,
+      "doneAt": "2026-12-23T11:20:00.000Z",
+      "source": "timer",
+      "durationSec": 540,
+      "daysSincePrevious": 7
+    }
+  ]
+}
+```
+
+`daysSincePrevious`는 바로 앞 기록에서 며칠 만인지다. 첫 기록이면 `null`이다. `steps`는 기본 집안일이면 템플릿의 것, 직접 추가한 집안일이면 사용자가 적은 것이다.
+
+## POST /chores
+
+집안일을 추가한다. 화면 M-5.
+
+| 필드 | 타입 | 직접 추가 | 추천에서 추가 | 설명 |
+| --- | --- | --- | --- | --- |
+| templateId | number | 보내지 않음 | 필수 | 고른 기본 집안일 |
+| name | string | 필수 | 선택 | 1~30자 |
+| zoneCode | string | 필수 | 선택 | 구역 코드 |
+| cycleDays | number | 필수 | 선택 | 1~90 |
+| baseMinutes | number | 선택 | 선택 | 1~180. 직접 추가할 때 빼면 10 |
+| steps | string[] | 선택 | 보내면 400 | 0~5개, 한 줄 50자까지 |
+
+추천에서 추가할 때 뺀 값은 템플릿 값을 쓴다.
+
+직접 추가:
+
+```json
+{
+  "name": "어항 물 갈기",
+  "zoneCode": "living_window",
+  "cycleDays": 14,
+  "baseMinutes": 20,
+  "steps": ["물 절반 빼기", "새 물 채우기"]
+}
+```
+
+추천에서 추가:
+
+```json
+{ "templateId": 33, "cycleDays": 10 }
+```
+
+응답 201: `GET /chores/{id}`와 같다. 다음 등장일은 추가한 날 + 주기다.
+
+전에 뺀 기본 집안일이면 그 행을 되살리고, 보낸 값을 덮어쓴다.
+
+| 코드 | 언제 |
+| --- | --- |
+| 404 | 없는 `templateId`나 `zoneCode` |
+| 409 | 이미 내 집안일에 있는 `templateId` |
+
+## PATCH /chores/{id}
+
+보낸 필드만 고친다. 화면 M-4.
+
+| 필드 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| name | string | - | 1~30자 |
+| zoneCode | string | - | 구역 코드 |
+| cycleDays | number | - | 1~90 |
+| baseMinutes | number | - | 1~180 |
+| steps | string[] | - | 직접 추가한 집안일만. 전체를 바꾼다 |
+
+응답 200: `GET /chores/{id}`와 같다.
+
+주기를 바꾸면 다음 등장일은 마지막으로 한 날 + 새 주기다. 한 번도 안 한 집안일이면 그대로 둔다.
+
+| 코드 | 언제 |
+| --- | --- |
+| 400 | 기본 집안일인데 `steps`를 보냄 |
+| 404 | 없는 `zoneCode` |
+
+## DELETE /chores/{id}
+
+삭제 처리한다. 지난 기록은 남는다. 화면 M-4.
+
+응답 200, `data`는 `null`
+
+## PUT /chores/{id}/snooze
+
+오늘부터 며칠 미룬다. 화면 S-7.
+
+| 필드 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| days | number | O | `1` / `3` / `7` |
+
+응답 200
+
+```json
+{ "id": 31, "snoozedUntil": "2026-12-26" }
+```
+
+같은 날 여러 번 보내도 결과가 같다. 다음 등장일은 바꾸지 않으므로, 다시 깨어나면 원래 등장일부터 밀린 날을 센다.
+
+## DELETE /chores/{id}/snooze
+
+미루기를 되돌린다. 화면 S-7 토스트. 미루지 않은 집안일이어도 200이다.
+
+응답 200
+
+```json
+{ "id": 31, "snoozedUntil": null }
+```
+
+## POST /chores/{id}/wake
+
+잠든 집안일을 지금 깨운다. 미뤄 둔 것도 풀린다. 하루 5구역에 세지 않는다. 화면 S-8, H-4b, M-3.
+
+요청 본문 없음. 새로 만드는 것이 없으므로 200이다. 응답은 `GET /chores/today`의 `chores` 한 개와 같다.
+
+```json
+{
+  "id": 45,
+  "name": "책상 닦기",
+  "zoneCode": "living_desk",
+  "status": "today",
+  "overdueDays": 0,
+  "estimatedMinutes": 5,
+  "estimateBasis": "base",
+  "lastDurationSec": null,
+  "steps": []
+}
+```
+
+- 이미 깨어 있으면 그대로 200이다.
+- 할 때가 안 된 집안일을 미리 깨우면 `status`는 `today`다.
+
+| 코드 | 언제 |
+| --- | --- |
+| 409 | 오늘 이미 한 집안일 |

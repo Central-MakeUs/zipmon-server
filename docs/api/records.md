@@ -1,0 +1,127 @@
+# records: 처치 기록
+
+테이블: `chore_records`, `user_chores`, `weekly_bosses`, `user_rewards`, `users`(첫 처치)
+
+| 메서드 | 경로 | 요청 DTO | 응답 DTO |
+| --- | --- | --- | --- |
+| POST | `/chores/{id}/records` | `CreateRecordDto` | `CreateRecordResponseDto` |
+| DELETE | `/records/{id}` | 없음 | `DeleteRecordResponseDto` |
+| GET | `/records` | `GetRecordsQueryDto` | `GetRecordsResponseDto` |
+
+기록, 다음 등장일, 큰 몬스터, 기념품은 한 트랜잭션에서 바꾼다. [cleanings](cleanings.md)의 체크도 이 모듈의 서비스를 쓴다.
+
+## POST /chores/{id}/records
+
+집안일 하나를 끝냈다고 기록한다. 화면 S-2, S-3, S-5, H-4, H-1j.
+
+| 필드 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| requestId | string(UUID) | O | 앱이 처치마다 새로 만드는 값. 다시 보낼 때는 같은 값을 쓴다 |
+| source | string | O | `timer` / `already_done` |
+| durationSec | number | `timer`만 | 걸린 시간. 1 이상. `already_done`이면 보내지 않는다 |
+
+```json
+{
+  "requestId": "3f0c8a52-6f1e-4c55-9a53-0d6f0f6f2b11",
+  "source": "timer",
+  "durationSec": 540
+}
+```
+
+응답 201
+
+```json
+{
+  "recordId": 120,
+  "choreId": 31,
+  "doneAt": "2026-12-23T11:20:00.000Z",
+  "nextAppearOn": "2026-12-30",
+  "nextEstimatedMinutes": 9,
+  "nextEstimateBasis": "average",
+  "isFirstKill": false,
+  "boss": {
+    "reducedCells": 1,
+    "remainingCells": 0,
+    "totalCells": 10,
+    "isDefeatedNow": true,
+    "reward": { "code": "small_trophy", "name": "작은 트로피" }
+  },
+  "plant": { "stage": "growing", "isStageUp": false }
+}
+```
+
+| 필드 | 설명 |
+| --- | --- |
+| isFirstKill | 이 계정의 첫 처치인지. S-6을 띄운다 |
+| boss.reducedCells | 이번에 줄인 칸. 0 또는 1. 오늘 4칸을 다 줄였거나 이미 재웠으면 0 |
+| boss.isDefeatedNow | 이번 처치로 재웠는지. W-4를 띄운다 |
+| boss.reward | 이번에 받은 기념품. 없으면 `null` |
+| plant.isStageUp | 이번 처치로 화분이 자랐는지. R-1 토스트를 띄운다 |
+
+- 처치 시각은 서버가 요청을 받은 시각이다.
+- 잠든 집안일도, 오늘 이미 한 집안일도 기록할 수 있다.
+- 이번 주 큰 몬스터가 없으면 이때 만든다.
+- 같은 `requestId`가 다시 오면 새로 만들지 않고 처음 기록의 결과를 준다. 이때도 201이다. 처음 결과를 다시 계산할 수 있게 `done_at`, `first_kill_at`, `defeated_at`, `earned_at`에 같은 시각을 적는다 (제안).
+
+| 코드 | 언제 |
+| --- | --- |
+| 404 | 내 집안일이 아니거나 삭제함 |
+| 409 | 같은 `requestId`를 다른 집안일에 씀 |
+
+## DELETE /records/{id}
+
+처치를 되돌린다. 화면 S-4.
+
+응답 200
+
+```json
+{
+  "choreId": 31,
+  "lastDoneAt": "2026-12-16T10:00:00.000Z",
+  "nextAppearOn": "2026-12-23",
+  "boss": { "remainingCells": 4, "totalCells": 10 }
+}
+```
+
+- 다음 등장일은 처치 직전 값으로, 마지막으로 한 날은 남은 기록 중 가장 최근 값으로 돌린다.
+- 이미 재운 큰 몬스터와 받은 기념품은 그대로 둔다. 첫 처치 시각도 그대로 둔다 (제안).
+- `boss`는 이번 주 큰 몬스터다. 이미 재웠으면 `remainingCells`는 0이다.
+
+| 코드 | 언제 |
+| --- | --- |
+| 404 | 내 기록이 아님 |
+| 409 | 그 집안일의 가장 최근 기록이 아님, 대청소에서 만든 기록(체크 취소로 지운다) |
+
+## GET /records
+
+한 달 치 기록이다. 화면 M-2의 달력과 그날 한 일을 앱이 이것으로 그린다.
+
+| 쿼리 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| month | string | O | `YYYY-MM`. 사용자의 현지 날짜로 나눈다 |
+
+응답 200
+
+```json
+{
+  "month": "2026-12",
+  "records": [
+    {
+      "id": 120,
+      "choreId": 31,
+      "choreName": "변기 청소",
+      "zoneCode": "bath_toilet",
+      "source": "timer",
+      "doneAt": "2026-12-23T11:20:00.000Z",
+      "doneOn": "2026-12-23",
+      "durationSec": 540,
+      "nextAppearOn": "2026-12-30"
+    }
+  ]
+}
+```
+
+- 최근 기록부터 준다. 삭제한 집안일의 기록도 들어 있다.
+- `doneOn`은 현지 날짜다. 앱이 날짜별로 묶을 때 쓴다.
+- `durationSec`은 `timer`만 값이 있다.
+- `nextAppearOn`은 가장 최근 기록이면 `user_chores.next_appear_on`, 예전 기록이면 같은 집안일의 바로 다음 기록에 있는 `prev_next_appear_on`이다. 다음 기록이 다른 달에 있어도 찾아야 한다. 삭제한 집안일의 가장 최근 기록이면 `null`이다 (제안).
