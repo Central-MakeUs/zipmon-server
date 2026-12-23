@@ -54,18 +54,18 @@
 
 | 지금 | 변경 | 이유 |
 | --- | --- | --- |
-| `PUT /devices` | `PUT /devices/{installationId}` | PUT인데 대상이 URL에 없다. 푸시 토큰이 갱신되면 새 행이 생겨 알림 끄기 설정도 사라진다. 앱이 만든 설치 id를 키로 쓴다. `PATCH`도 같은 키 |
 | `POST /chores/{id}/snooze` | `PUT /chores/{id}/snooze` + `{ "days": 1 \| 3 \| 7 }` | 여러 번 보내도 결과가 같고 `DELETE`와 짝이 맞는다. 날짜는 서버가 계산한다 |
 | `GET /boss/current` | `GET /bosses/current` | 다른 경로는 모두 복수형이다 |
 | `GET /weekly-summary` | `GET /weekly-summaries/{weekStart}` | R-3은 일요일 뒤 "처음 앱을 열 때"도 뜬다. 월요일에 열면 지난주를 달라고 해야 한다 |
 | `GET /records` | `GET /records?month=2026-12` | 기간 파라미터가 적혀 있지 않다 |
 | `GET /users/nickname-check` | `GET /users/nickname-availability?nickname=` | 경로가 동사다. 급하지 않은 정리 |
-| `POST /auth/logout` | 본문에 재발급 토큰과 `installationId` | "이 기기"를 알 방법이 없다 |
+| `POST /auth/logout` | 본문에 재발급 토큰과 푸시 토큰 | "이 기기"를 알 방법이 없다. 기기는 푸시 토큰으로 찾는다 |
 
 ### 2.2 그대로 두기
 
 | API | 이유 |
 | --- | --- |
+| `PUT /devices`, `PATCH /devices/{id}` | 간단하게 가려고 설치 id(`installationId`)는 두지 않는다. 푸시 토큰이 바뀌면 새 행이 생겨 꺼 둔 알림이 다시 켜질 수 있지만 감수한다 |
 | `POST /cleanings/{id}/start`·`/finish`, `POST /chores/{id}/wake` | 필드 수정이 아니라 규칙이 따르는 상태 전이다. `PATCH { status }`로 바꾸면 분기만 숨는다 |
 | `PUT·DELETE /cleanings/{id}/checks/{choreId}` | 여러 번 눌러도 안전한 좋은 모양이다 |
 | `PUT /chores/selection` | 고른 목록 전체를 교체하므로 PUT이 맞다. 직접 추가한 집안일은 건드리지 않는다고 명시한다 |
@@ -92,7 +92,7 @@
 | M-2 | 기록별 다음 등장일 | `GET /records` (Q14) |
 | M-3 | "7일 만에". 세 번째 기록은 네 번째 기록이 있어야 계산된다 | `GET /chores/{id}`의 기록에 `daysSincePrevious` |
 | W-5 | 지난주의 줄인 칸, 끝낸 수, 돌본 날 | `GET /bosses/current`의 지난주 결과 |
-| C-1 | 알림 켜짐 여부 | `PUT /devices/{installationId}` 응답에 `pushOn`. 재등록해도 꺼 둔 값은 유지 |
+| C-1 | 알림 켜짐 여부 | `PUT /devices` 응답에 `pushOn`. 같은 토큰을 재등록해도 꺼 둔 값은 유지 |
 
 ## 4. DB·동시성에서 바꾼 것
 
@@ -100,7 +100,6 @@
 | --- | --- | --- |
 | `users` | `last_picked_on DATE NULL` 추가 | 지금은 `woken_on`이 오늘인 행이 있으면 오늘 몫을 골랐다고 본다. 자정 뒤 "깨우기"를 먼저 누르면 그날 선정이 통째로 빠지고, 고를 것이 없던 날은 부를 때마다 다시 고른다 |
 | 오늘 몫 고르기 | 사용자 행을 잠그고 `last_picked_on` 확인 후 선정 | 앱의 첫 호출과 20:00 알림이 겹칠 수 있다 |
-| `user_devices` | `installation_id` 추가, 유니크 | 2.1절 |
 | `chore_records` | `request_id` 추가, `UNIQUE(user_id, request_id)` | 2.3절 중복 전송 |
 | `user_chores` | `UNIQUE(user_id, template_id) WHERE deleted_at IS NULL` | 온보딩을 두 번 보내면 같은 집안일이 둘 생긴다 |
 | `cleaning_events` | 부분 유니크를 `scheduled`까지 확대 | Q7 |

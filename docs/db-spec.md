@@ -61,10 +61,9 @@
 | --- | --- | --- | --- |
 | id | BIGINT | PK |  |
 | user_id | BIGINT | NOT NULL, FK users |  |
-| installation_id | UUID | NOT NULL, UNIQUE | 앱이 설치 때 만든 id. 푸시 토큰이 바뀌어도 같은 기기로 알아본다. 다른 계정으로 로그인하면 user_id를 바꾼다 |
 | platform | VARCHAR(10) | NOT NULL | ios / android |
-| push_token | VARCHAR(255) | NOT NULL, UNIQUE | FCM 토큰. 다른 기기 행에 같은 토큰이 있으면 그 행을 지운다 |
-| push_on | BOOLEAN | NOT NULL, DEFAULT TRUE | 이 기기로 알림을 보낼지. 설정 화면의 on/off. 토큰을 갱신해도 바꾸지 않는다 |
+| push_token | VARCHAR(255) | NOT NULL, UNIQUE | FCM 토큰. 기기를 이 값으로 구분한다. 다른 계정으로 로그인하면 user_id를 바꾼다 |
+| push_on | BOOLEAN | NOT NULL, DEFAULT TRUE | 이 기기로 알림을 보낼지. 설정 화면의 on/off. 같은 토큰을 다시 등록해도 바꾸지 않는다 |
 | updated_at | TIMESTAMP | NOT NULL |  |
 
 ### refresh_tokens
@@ -557,12 +556,11 @@ daily의 문구에는 몬스터 하나와 그 집안일 이름을 넣는다. 첫
 
 ## 12/23 점검에서 바뀐 것
 
-이유는 `design-review.md`에 있다. 마이그레이션은 `ApplyDesignReview`다.
+이유는 `design-review.md`에 있다. 마이그레이션은 `ApplyDesignReview`다. 거기서 넣은 user_devices.installation_id는 쓰지 않기로 해 `DropDeviceInstallationId`에서 지운다.
 
 | 명세 | 테이블 | 바뀐 것 |
 | --- | --- | --- |
 | A | users | last_picked_on, apple_refresh_token 추가 |
-| A | user_devices | installation_id 추가 |
 | A~F | user_id FK 8개 | ON DELETE CASCADE. refresh_tokens에는 이미 있다 |
 | C | user_chores | UNIQUE(user_id, template_id) WHERE deleted_at IS NULL 추가 |
 | C | chore_records | request_id와 UNIQUE(user_id, request_id) 추가 |

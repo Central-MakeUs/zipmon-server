@@ -36,7 +36,7 @@
 | --- | --- | --- | --- |
 | POST | /auth/login | provider, ID 토큰, nonce를 받는다. 애플은 authorization code도 받아 애플 재발급 토큰으로 바꿔 저장한다. 토큰을 검증하고, 처음이면 users 1행과 user_sections 3행을 한 트랜잭션에서 만든다. 응답 본문에 토큰과 온보딩을 끝냈는지 담는다 | O-2 |
 | POST | /auth/refresh | 토큰을 다시 발급한다. 쓰던 재발급 토큰은 지우고 새로 준다 | - |
-| POST | /auth/logout | 로그아웃한다. 본문으로 재발급 토큰과 installationId를 받아 그 토큰과 이 기기의 user_devices 행을 지운다. 알림이 가지 않게 하기 위해서다 | C-1 |
+| POST | /auth/logout | 로그아웃한다. 본문으로 재발급 토큰과 푸시 토큰을 받아 그 토큰과 이 기기의 user_devices 행을 지운다. 알림이 가지 않게 하기 위해서다. 푸시 토큰이 없으면(알림을 허용하지 않은 기기) 재발급 토큰만 지운다 | C-1 |
 
 | ID 토큰에서 검증하는 것 | 내용 |
 | --- | --- |
@@ -67,12 +67,12 @@ DELETE /users/me는 경로만 유저 아래이고 코드는 auth 모듈에 둔�
 
 ## 3. 기기
 
-푸시 토큰과 알림 On/Off다. 푸시는 iOS·Android 모두 FCM으로 보낸다. 기기는 앱이 설치 때 만든 installationId(UUID)로 구분한다. 푸시 토큰은 바뀔 수 있어서 키로 쓰지 않는다. 폰의 알림 권한은 앱이 직접 확인한다.
+푸시 토큰과 알림 On/Off다. 푸시는 iOS·Android 모두 FCM으로 보낸다. 기기는 푸시 토큰으로 구분한다. 폰의 알림 권한은 앱이 직접 확인한다.
 
 | 메서드 | 경로 | 설명 | 화면 |
 | --- | --- | --- | --- |
-| PUT | /devices/{installationId} | 기기를 등록하거나 푸시 토큰을 갱신한다. 이미 있으면 덮어쓰되 push_on은 그대로 둔다. 응답에 push_on을 담는다 | S-6, 앱 실행, C-1 |
-| PATCH | /devices/{installationId} | 이 기기의 push_on을 켜고 끈다 | C-1 |
+| PUT | /devices | 푸시 토큰을 등록하거나 갱신한다. 같은 토큰이 있으면 덮어쓰되 push_on은 그대로 둔다. 응답에 id와 push_on을 담는다 | S-6, 앱 실행, C-1 |
+| PATCH | /devices/{id} | 이 기기의 push_on을 켜고 끈다 | C-1 |
 
 ## 4. 마스터
 

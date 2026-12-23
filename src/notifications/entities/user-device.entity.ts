@@ -13,14 +13,10 @@ export class UserDeviceModel extends BaseModel {
   @Column()
   userId: number;
 
-  /** 앱이 설치 때 만든 id. 푸시 토큰은 바뀔 수 있어서 기기를 이 값으로 알아본다. */
-  @Column({ type: 'uuid', unique: true })
-  installationId: string;
-
   @Column({ type: 'varchar', length: 10 })
   platform: DevicePlatform;
 
-  /** FCM 토큰. */
+  /** FCM 토큰. 기기를 이 값으로 구분한다. */
   @Column({ type: 'varchar', length: 255, unique: true })
   pushToken: string;
 
