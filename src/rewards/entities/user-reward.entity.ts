@@ -7,7 +7,7 @@ import { RewardItemModel } from './reward-item.entity';
 @Entity('user_rewards')
 @Unique(['userId', 'rewardCode', 'earnedPeriod'])
 export class UserRewardModel extends BaseModel {
-  @ManyToOne(() => UserModel)
+  @ManyToOne(() => UserModel, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: UserModel;
 

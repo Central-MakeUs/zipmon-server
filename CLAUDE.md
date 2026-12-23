@@ -42,26 +42,39 @@ spincell-server 에서 가져온 규칙이라 예시의 도메인 이름은 spin
 | `common` | 봉투·예외 필터·파이프·설정 | `BaseModel` |
 | `database` | 마이그레이션 연결·실행, 네이밍 전략 | — |
 
+아래 셋은 정했지만 아직 폴더가 없다. 해당 API 를 만들 때 함께 만든다. 엔티티는 갖지 않는다.
+
+| 모듈 | 하는 일 |
+|---|---|
+| `records` | 처치 기록·되돌리기. 기록, 다음 등장일, 큰 몬스터 칸, 기념품을 한 트랜잭션으로 묶는다. `cleanings`의 체크도 이것을 쓴다 (`ChoreRecordModel`은 `chores`에 둔다) |
+| `reminders` | 저녁·일요일 알림 크론. 대상자와 문구를 정하고 발송은 `notifications`(FCM)에 맡긴다 |
+| `auth-token` | 액세스 토큰 검증과 가드. 다른 도메인 모듈을 import 하지 않는다 |
+
 - 엔티티 클래스명은 **단수 + Model**. 테이블 이름은 `@Entity('user_chores')`처럼 DB 명세의 이름을 직접 적는다.
 - 모든 엔티티는 `BaseModel` 상속(`id`, `createdAt`, `updatedAt`). 예외는 문자열이 PK 인 마스터 테이블 5개
   (`sections`·`monster_types`·`zones`·`furniture`·`reward_items`).
 - 모듈 import 방향(위가 아래를 import 한다. 아래가 위를 import 하면 순환이다):
 
   ```
-  상위   bosses · rewards
-         cleanings
-         chores
-         sections · notifications
+  상위   cleanings · reminders
+         records
+         bosses
+         chores · rewards
          auth
+         sections · notifications
   하위   users
+  기반   auth-token
   ```
 
   엔티티 파일끼리의 import(`ChoreRecordModel` → `CleaningEventModel`)는 모듈 import 가 아니라서 이 방향과 무관하다.
+- 경로와 모듈이 다른 핸들러가 둘 있다. `GET /users/me/room`은 `chores`, `DELETE /users/me`는 애플 토큰을 폐기해야 해서 `auth`에 둔다.
 
 ---
 
 ## 3. API 계약
 
+- 설계 기준은 `docs/db-spec.md`와 `docs/api-list.md`다. Figma 화면설계서는 UI 만 참고하고, 그 안의 기획 설명만으로 규칙을 만들지 않는다.
+- 인증은 `Authorization: Bearer` 헤더다. 쿠키를 쓰지 않는다.
 - 앱 REST 는 `/api/v1/*` — `@Controller('api/v1/chores')`. `health`만 맨경로다.
 - 성공 응답은 `ResponseInterceptor`가 `{ statusCode, message, data }`로 감싼다.
 - **에러 `message`는 언제나 문자열이다.** ValidationPipe 배열 메시지는 `to-message-string.ts`로 합쳐 내보낸다.
@@ -92,7 +105,6 @@ spincell-server 에서 가져온 규칙이라 예시의 도메인 이름은 spin
 | id·FK 가 `BIGINT` | `integer` | `BaseModel`의 `@PrimaryGeneratedColumn()`. bigint 는 TypeORM 이 문자열로 돌려준다. `chore_ids`도 `int[]` |
 | `created_at`만 있거나 없는 테이블 | 마스터 5개를 뺀 전부에 `created_at`·`updated_at` | `BaseModel` |
 | `TIMESTAMP` | `timestamptz` | 사용자마다 시간대가 다르다 |
-| (규칙으로만 적힘) 진행 중 대청소는 사용자당 하나 | 부분 유니크 인덱스 `UQ_cleaning_events_user_in_progress` | 동시 요청을 DB 가 막는다 |
 
 ---
 

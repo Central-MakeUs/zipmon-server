@@ -47,19 +47,24 @@
 | timezone | VARCHAR(40) | NOT NULL, DEFAULT 'Asia/Seoul' | 등장일과 알림 시각 계산 기준. 앱을 열 때마다 기기 값으로 갱신한다 |
 | onboarded_at | TIMESTAMP | NULL | 온보딩을 끝낸 시각. NULL이면 온보딩 화면으로 보낸다 |
 | first_kill_at | TIMESTAMP | NULL | 첫 처치 시각. 알림 권한 요청(S-6)을 띄울지 판단 |
+| last_picked_on | DATE | NULL | 오늘 깨어날 집안일을 마지막으로 고른 날. 사용자의 현지 날짜 |
+| apple_refresh_token | TEXT | NULL | 애플 재발급 토큰. 암호화해 저장한다. 계정을 삭제할 때 애플에 폐기를 요청하는 데 쓴다. 구글 계정은 NULL |
 | created_at | TIMESTAMP | NOT NULL |  |
+
+계정을 삭제하면 행을 바로 지운다. user_id로 users를 가리키는 모든 테이블은 ON DELETE CASCADE로 함께 지워진다.
 
 ### user_devices
 
-푸시를 보낼 기기다. 알림 설정은 push_on 하나뿐이고 기기 단위로 둔다. 폰(OS)의 알림 허용 여부는 앱이 실행 때 폰에 직접 물어보므로 저장하지 않는다.
+푸시를 보낼 기기다. FCM으로 보낸다. 알림 설정은 push_on 하나뿐이고 기기 단위로 둔다. 폰(OS)의 알림 허용 여부는 앱이 실행 때 폰에 직접 물어보므로 저장하지 않는다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
 | id | BIGINT | PK |  |
 | user_id | BIGINT | NOT NULL, FK users |  |
+| installation_id | UUID | NOT NULL, UNIQUE | 앱이 설치 때 만든 id. 푸시 토큰이 바뀌어도 같은 기기로 알아본다. 다른 계정으로 로그인하면 user_id를 바꾼다 |
 | platform | VARCHAR(10) | NOT NULL | ios / android |
-| push_token | VARCHAR(255) | NOT NULL, UNIQUE |  |
-| push_on | BOOLEAN | NOT NULL, DEFAULT TRUE | 이 기기로 알림을 보낼지. 설정 화면의 on/off |
+| push_token | VARCHAR(255) | NOT NULL, UNIQUE | FCM 토큰. 다른 기기 행에 같은 토큰이 있으면 그 행을 지운다 |
+| push_on | BOOLEAN | NOT NULL, DEFAULT TRUE | 이 기기로 알림을 보낼지. 설정 화면의 on/off. 토큰을 갱신해도 바꾸지 않는다 |
 | updated_at | TIMESTAMP | NOT NULL |  |
 
 ### refresh_tokens
@@ -236,7 +241,7 @@ steps는 앱이 통째로 읽고, 서버가 안을 들여다보는 조회는 없
 | deleted_at | TIMESTAMP | NULL | 삭제 시각. 지난 기록이 남아야 해서 행을 지우지 않는다 |
 | created_at | TIMESTAMP | NOT NULL |  |
 
-인덱스: (user_id, next_appear_on), (user_id, zone_code).
+인덱스: (user_id, next_appear_on), (user_id, zone_code). 부분 유니크: (user_id, template_id) WHERE deleted_at IS NULL. 같은 기본 집안일이 둘 생기지 않게 한다. 뺐던 기본 집안일을 다시 고르면 새로 만들지 않고 지운 행을 되살린다.
 
 custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 수정(M-4)에서 단계를 더하고 지운다. 앱이 만든 집안일은 동작을 고칠 수 없고(이름·구역·주기는 고칠 수 있다) 템플릿의 steps를 그대로 보여 준다. 동작을 하나도 안 적으면 NULL로 둔다.
 
@@ -246,7 +251,7 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 
 ### 오늘 깨어날 집안일 고르기
 
-하루에 깨어나는 몬스터는 구역 5마리까지다. 조회할 때마다 계산하면 한 마리를 재울 때마다 여섯 번째가 깨어나므로, 하루에 한 번만 고르고 woken_on에 오늘 날짜를 적어 둔다. 그날 처음 앱을 열 때와 20:00 알림을 보낼 때 중 먼저 오는 쪽에서 고른다. 오늘 날짜가 적힌 행이 이미 있으면 다시 고르지 않는다.
+하루에 깨어나는 몬스터는 구역 5마리까지다. 조회할 때마다 계산하면 한 마리를 재울 때마다 여섯 번째가 깨어나므로, 하루에 한 번만 골라 woken_on에 오늘 날짜를 적고, users.last_picked_on에도 오늘을 적는다. 그날 처음 앱을 열 때와 20:00 알림을 보낼 때 중 먼저 오는 쪽에서 고른다. last_picked_on이 오늘이면 다시 고르지 않는다. 두 쪽이 겹칠 수 있으므로 users 행을 잠그고 확인한다. woken_on으로 판단하지 않는 것은 직접 깨우기도 woken_on에 오늘을 적기 때문이다.
 
 "할 때가 된 집안일"은 next_appear_on이 오늘이거나 지났고, snoozed_until이 없거나 오늘이거나 지났고, 삭제되지 않은 user_chores다.
 
@@ -254,7 +259,7 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 | --- | --- | --- |
 | 1 | 매일 하는 일 (cycle_days = 1) | 할 때가 됐으면 모두 깨운다. 5마리에 세지 않는다 |
 | 2 | 나머지 집안일 | 구역으로 묶어 5구역까지 고르고, 고른 구역의 할 때가 된 집안일을 모두 깨운다 |
-| 3 | 직접 깨우기 (S-8) | 사용자가 고른 집안일의 woken_on에 오늘을 적는다. 5마리에 세지 않는다 |
+| 3 | 직접 깨우기 (S-8) | 사용자가 고른 집안일의 woken_on에 오늘을 적고 snoozed_until을 비운다. 5마리에 세지 않는다. 오늘 이미 한 집안일은 고를 수 없다 |
 
 구역이 5개를 넘으면 아래 순서로 고른다.
 
@@ -303,13 +308,18 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 | cleaning_event_id | BIGINT | NULL, FK cleaning_events, UNIQUE(cleaning_event_id, user_chore_id) | source가 cleaning일 때 어느 대청소였는지. 행이 있으면 그 대청소에서 체크한 것이다 |
 | done_at | TIMESTAMP | NOT NULL | 처치 시각. 서버가 요청을 받은 시각이다. 다음 등장일과 기간별 조회의 기준 |
 | duration_sec | INT | NULL | 걸린 시간. timer만 값이 있고, S-5에서 고치면 고친 값이 들어간다 |
-| prev_next_appear_on | DATE | NULL | 처치 직전의 다음 등장일. 되돌리기에 쓴다 |
+| prev_next_appear_on | DATE | NULL | 처치 직전의 다음 등장일. 되돌리기와 지난 기록의 다음 등장일(M-2)에 쓴다 |
+| request_id | UUID | NULL, UNIQUE(user_id, request_id) | 앱이 요청마다 만든 id. 연속으로 눌러도 한 번만 기록한다. 대청소 체크는 NULL |
 
 인덱스: (user_chore_id, done_at), (user_id, done_at).
 
 예상 시간은 duration_sec이 있는 기록으로만 계산한다. 0건이면 base_minutes, 1건이면 그 값, 2건부터는 최근 기록 평균(최대 3건)이다.
 
-되돌리기는 이 행을 지우고 next_appear_on을 prev_next_appear_on으로, last_done_at을 남은 기록 중 가장 최근 값으로 돌린다.
+되돌리기는 이 행을 지우고 next_appear_on을 prev_next_appear_on으로, last_done_at을 남은 기록 중 가장 최근 값으로 돌린다. 그 집안일의 가장 최근 기록만 되돌릴 수 있다.
+
+같은 집안일을 하루에 두 번 기록할 수 있다. 잠든 집안일도 기록할 수 있다(대청소).
+
+기록 목록(M-2)에 보이는 다음 등장일은 저장하지 않는다. 가장 최근 기록이면 user_chores.next_appear_on이고, 그보다 예전이면 같은 집안일의 바로 다음 기록에 있는 prev_next_appear_on이다.
 
 ### 여러 개 골라 한 번에 시작 (H-1d~H-1l)
 
@@ -329,7 +339,7 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 
 ### cleaning_events
 
-대청소 한 번이 한 행이다. 체크리스트에서 "대청소 시작"을 누르거나 시작 시각을 정해 두면 생긴다. 진행 중(in_progress)인 대청소는 사용자마다 하나만 있을 수 있다.
+대청소 한 번이 한 행이다. 체크리스트에서 "대청소 시작"을 누르거나 시작 시각을 정해 두면 생긴다. 예약(scheduled)과 진행 중(in_progress)을 합쳐 사용자마다 하나만 있을 수 있다. 예약한 시각이 지나도 저절로 시작하거나 취소하지 않는다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
@@ -338,11 +348,11 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 | scheduled_at | TIMESTAMP | NULL | 정해 둔 시작 시각. "지금 시작"이면 NULL |
 | status | VARCHAR(12) | NOT NULL | scheduled / in_progress / finished / cancelled |
 | started_at | TIMESTAMP | NULL |  |
-| finished_at | TIMESTAMP | NULL | 깨끗한 공간 일주일 유지의 기준 시각 |
+| finished_at | TIMESTAMP | NULL | 끝낸 시각 |
 | chore_ids | BIGINT[] | NOT NULL | 체크리스트에 넣은 user_chores.id 배열. 배열 순서가 화면 순서 |
 | created_at | TIMESTAMP | NOT NULL |  |
 
-인덱스: (user_id, status), (user_id, finished_at).
+인덱스: (user_id, status), (user_id, finished_at). 부분 유니크: (user_id) WHERE status IN ('scheduled', 'in_progress').
 
 고른 섹션은 따로 저장하지 않는다. chore_ids에 있는 집안일의 섹션이 고른 섹션이다.
 
@@ -384,10 +394,9 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 | --- | --- |
 | 진행 (7 / 14) | 이 대청소의 chore_records 수 / chore_ids의 개수 |
 | 이어서 하기 | status가 in_progress인 대청소가 있으면 그 체크 상태로 연다 |
-| 한 것만 기록하고 끝내기 | status를 finished로 바꾼다. 체크하지 않은 항목은 그대로 두고 집안일도 바꾸지 않는다 |
-| 하나도 안 하고 그만두기 | status를 cancelled로 바꾼다 |
+| 한 것만 기록하고 끝내기 | status를 finished로 바꾼다. 체크하지 않은 항목은 그대로 두고 집안일도 바꾸지 않는다. 체크가 하나도 없으면 끝낼 수 없다 |
+| 하나도 안 하고 그만두기 | status를 cancelled로 바꾼다. 체크가 하나라도 있으면 그만두기가 아니라 끝내기로 처리한다 |
 | 보상 여부 | 체크한 항목이 전체의 절반 이상. 기념품은 명세 E의 user_rewards에 남긴다 |
-| 깨끗한 공간 | 항목을 모두 체크한 섹션. finished_at부터 7일 동안 보인다 |
 
 ---
 
@@ -397,7 +406,7 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 
 ### weekly_bosses
 
-사용자의 한 주 큰 몬스터 한 마리다. 그 주에 처음 앱을 열 때 만든다.
+사용자의 한 주 큰 몬스터 한 마리다. 그 주에 처음 앱을 열 때 만든다. 앱을 켠 채 월요일이 되는 경우가 있어, 처치를 기록할 때 이번 주 행이 없으면 그때도 만든다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
@@ -497,7 +506,7 @@ expired는 다음 주 큰 몬스터를 만들 때 지난주 것이 active로 남
 | daily | 매일 20:00 | 깨어 있는 집안일이 1개 이상. 할 일이 없거나 모두 끝낸 날은 보내지 않는다 | H-1 |
 | weekly_card | 일요일 21:00 | 이번 주에 끝낸 집안일이 1개 이상 | R-3 |
 
-daily의 문구에는 몬스터 하나만 넣는다. 여럿이면 명세 C의 "오늘 깨어날 집안일 고르기"와 같은 순서로 고른다(제안). 그날 앱을 열지 않아 아직 고르지 않았으면 이때 고른다.
+daily의 문구에는 몬스터 하나와 그 집안일 이름을 넣는다. 첫 동작은 없을 수 있어 넣지 않는다. 여럿이면 명세 C의 "오늘 깨어날 집안일 고르기"와 같은 순서로 고른다(제안). 그날 앱을 열지 않아 아직 고르지 않았으면 이때 고른다.
 
 예상 시간 초과 알림(S-3)은 서버가 보내지 않는다. 타이머는 앱에서만 돌기 때문에, 시작할 때 앱이 기기 알림을 예약하고 끝내면 취소한다. 그래서 push_logs에 남지 않는다.
 
@@ -541,7 +550,20 @@ daily의 문구에는 몬스터 하나만 넣는다. 여럿이면 명세 C의 "�
 | E | reward_items | event_type 삭제 | 대청소 종류가 2차로 갔다 |
 | E | user_rewards | earned_month → earned_period, UNIQUE 추가 | 한 주 한 번, 한 달 한 번을 제약 하나로 막는다 |
 | E | user_rewards | source_type, source_id, shelf_slot 삭제 | 종류는 reward_items.kind로, 어느 주·달인지는 earned_period로 알 수 있다. 선반은 종류마다 하나만 놓고 개수로 보여 준다 |
-| E | user_room_props | 테이블 삭제 | 소품이 화분 1개이고 단계는 재운 수로 계산한다 |
+| E | user_room_props | 테이블 삭제 | 소품이 화분 1개이고 단계는 끝낸 집안일 수로 계산한다 |
 | F | push_logs | type 값이 morning / overtime / weekly_card → daily / weekly_card | 아침 알림을 뺐고, 예상 시간 초과는 앱이 직접 띄운다 |
 | F | push_logs | sent_on과 UNIQUE(user_id, type, sent_on) 추가. (user_id, sent_at) 인덱스 삭제 | 두 번 보내는 것을 DB가 막는다 |
 | F | push_logs | ref_id 삭제 | 두 알림 모두 가리킬 행이 없다 |
+
+## 12/23 점검에서 바뀐 것
+
+이유는 `design-review.md`에 있다. 마이그레이션은 `ApplyDesignReview`다.
+
+| 명세 | 테이블 | 바뀐 것 |
+| --- | --- | --- |
+| A | users | last_picked_on, apple_refresh_token 추가 |
+| A | user_devices | installation_id 추가 |
+| A~F | user_id FK 8개 | ON DELETE CASCADE. refresh_tokens에는 이미 있다 |
+| C | user_chores | UNIQUE(user_id, template_id) WHERE deleted_at IS NULL 추가 |
+| C | chore_records | request_id와 UNIQUE(user_id, request_id) 추가 |
+| D | cleaning_events | 부분 유니크를 예약까지 넓힘. "깨끗한 공간 7일"은 삭제 |

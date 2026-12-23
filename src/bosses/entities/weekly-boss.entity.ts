@@ -10,7 +10,7 @@ import { BossStatus } from '../const/boss-status.const';
 @Entity('weekly_bosses')
 @Unique(['userId', 'weekStart'])
 export class WeeklyBossModel extends BaseModel {
-  @ManyToOne(() => UserModel)
+  @ManyToOne(() => UserModel, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: UserModel;
 

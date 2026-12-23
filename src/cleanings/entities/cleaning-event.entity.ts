@@ -5,17 +5,17 @@ import { CleaningStatus } from '../const/cleaning-status.const';
 
 /**
  * 대청소 한 번이 한 행이다. 체크 여부는 저장하지 않는다 — `chore_records` 에 이 대청소와
- * 그 집안일의 행이 있으면 체크된 것이다. 진행 중인 대청소는 사용자마다 하나라서 부분 유니크로 막는다.
+ * 그 집안일의 행이 있으면 체크된 것이다. 예약과 진행 중을 합쳐 사용자마다 하나라서 부분 유니크로 막는다.
  */
 @Entity('cleaning_events')
 @Index(['userId', 'status'])
 @Index(['userId', 'finishedAt'])
-@Index('UQ_cleaning_events_user_in_progress', ['userId'], {
+@Index('UQ_cleaning_events_user_open', ['userId'], {
   unique: true,
-  where: `"status" = 'in_progress'`,
+  where: `"status" IN ('scheduled', 'in_progress')`,
 })
 export class CleaningEventModel extends BaseModel {
-  @ManyToOne(() => UserModel)
+  @ManyToOne(() => UserModel, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: UserModel;
 
@@ -32,7 +32,6 @@ export class CleaningEventModel extends BaseModel {
   @Column({ type: 'timestamptz', nullable: true })
   startedAt: Date | null;
 
-  /** 깨끗한 공간 일주일 유지의 기준 시각. */
   @Column({ type: 'timestamptz', nullable: true })
   finishedAt: Date | null;
 

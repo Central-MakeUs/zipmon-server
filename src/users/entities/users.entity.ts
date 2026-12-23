@@ -37,4 +37,18 @@ export class UserModel extends BaseModel {
 
   @Column({ type: 'timestamptz', nullable: true })
   firstKillAt: Date | null;
+
+  /**
+   * 오늘 깨어날 집안일을 마지막으로 고른 날(사용자의 현지 날짜, YYYY-MM-DD). `user_chores.woken_on` 으로는
+   * 판단할 수 없다 — 직접 깨우기도 거기에 오늘을 적는다.
+   */
+  @Column({ type: 'date', nullable: true })
+  lastPickedOn: string | null;
+
+  /**
+   * 암호화한 애플 재발급 토큰. 계정을 삭제할 때 애플에 폐기를 요청하는 데만 쓰므로 기본 조회에서 뺀다.
+   * 구글 계정은 null 이다.
+   */
+  @Column({ type: 'text', nullable: true, select: false })
+  appleRefreshToken: string | null;
 }

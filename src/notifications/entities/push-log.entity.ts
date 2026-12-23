@@ -10,7 +10,7 @@ import { PushType } from '../const/push-type.const';
 @Entity('push_logs')
 @Unique(['userId', 'type', 'sentOn'])
 export class PushLogModel extends BaseModel {
-  @ManyToOne(() => UserModel)
+  @ManyToOne(() => UserModel, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: UserModel;
 

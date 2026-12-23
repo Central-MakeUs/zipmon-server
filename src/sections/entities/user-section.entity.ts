@@ -7,7 +7,7 @@ import { SectionModel } from './section.entity';
 @Entity('user_sections')
 @Unique(['userId', 'sectionCode'])
 export class UserSectionModel extends BaseModel {
-  @ManyToOne(() => UserModel)
+  @ManyToOne(() => UserModel, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: UserModel;
 

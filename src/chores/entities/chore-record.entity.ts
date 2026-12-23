@@ -13,9 +13,10 @@ import { UserChoreModel } from './user-chore.entity';
 @Index(['userChoreId', 'doneAt'])
 @Index(['userId', 'doneAt'])
 @Unique(['cleaningEventId', 'userChoreId'])
+@Unique(['userId', 'requestId'])
 export class ChoreRecordModel extends BaseModel {
   /** 기간별 조회(날짜별 기록, 이번 주 카드)를 JOIN 없이 하려고 둔다. */
-  @ManyToOne(() => UserModel)
+  @ManyToOne(() => UserModel, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: UserModel;
 
@@ -48,7 +49,11 @@ export class ChoreRecordModel extends BaseModel {
   @Column({ type: 'int', nullable: true })
   durationSec: number | null;
 
-  /** 처치 직전의 다음 등장일. 되돌리기에 쓴다. */
+  /** 처치 직전의 다음 등장일. 되돌리기에 쓰고, 같은 집안일의 바로 앞 기록이 보여 줄 다음 등장일이기도 하다. */
   @Column({ type: 'date', nullable: true })
   prevNextAppearOn: string | null;
+
+  /** 앱이 요청마다 만든 id. 연속으로 눌러도 한 번만 기록되게 한다. 대청소 체크는 null 이다. */
+  @Column({ type: 'uuid', nullable: true })
+  requestId: string | null;
 }

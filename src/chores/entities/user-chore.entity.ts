@@ -17,13 +17,18 @@ import { ChoreTemplateModel } from './chore-template.entity';
 /**
  * 기본 집안일을 고른 것과 직접 추가한 것이 같은 테이블에 들어간다.
  * 몬스터 상태는 저장하지 않고 이 행들에서 구역 단위로 계산한다.
+ * 부분 유니크는 같은 기본 집안일이 둘 생기는 것을 막는다 — 직접 추가한 집안일은 `template_id` 가 null 이라 걸리지 않는다.
  */
 @Entity('user_chores')
 @Index(['userId', 'nextAppearOn'])
 @Index(['userId', 'zoneCode'])
+@Index('UQ_user_chores_user_template_active', ['userId', 'templateId'], {
+  unique: true,
+  where: `"deleted_at" IS NULL`,
+})
 @Check(`"cycle_days" BETWEEN ${CYCLE_DAYS_MIN} AND ${CYCLE_DAYS_MAX}`)
 export class UserChoreModel extends BaseModel {
-  @ManyToOne(() => UserModel)
+  @ManyToOne(() => UserModel, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: UserModel;
 
