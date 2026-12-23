@@ -25,7 +25,8 @@ export class ResponseInterceptor implements NestInterceptor {
         return {
           statusCode: response.statusCode,
           message: SUCCESS_MESSAGE,
-          data,
+          /** undefined 면 JSON 에서 키가 빠진다. 앱은 `data` 가 항상 있다고 본다. */
+          data: data ?? null,
         };
       }),
     );

@@ -25,9 +25,23 @@ npm run start:local           # http://localhost:3000/health , /api (Swagger)
 | `npm run migration:show` | 적용 여부 확인 |
 | `npm run seed:run` | 빌드 후 마스터 데이터(`src/database/const/`)를 DB 에 맞춘다. 여러 번 돌려도 된다 |
 
+## 인증 환경변수
+
+`.env.local`에 넣는다. 값은 코드·문서·커밋에 적지 않는다.
+
+| 키 | 필요한 때 | 값 |
+| --- | --- | --- |
+| `JWT_ACCESS_SECRET` | 항상. 없으면 서버가 뜨지 않는다 | 32바이트 이상의 임의 문자열. `openssl rand -hex 32`로 만든다 |
+| `GOOGLE_CLIENT_IDS` | 구글 로그인 | iOS·Android·웹 클라이언트 ID를 콤마로 구분 |
+| `APPLE_CLIENT_IDS` | 애플 로그인 | 앱 번들 ID, 웹용 Services ID를 콤마로 구분. **앱 번들 ID를 맨 앞에** 둔다(탈퇴할 때 쓴다) |
+| `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | 애플 계정 탈퇴 | 애플 개발자 계정의 Sign in with Apple 키. `.p8` 내용의 줄바꿈은 `\n`으로 적는다 |
+
+로그인하면 `user_sections`를 만들기 때문에 `npm run seed:run`을 먼저 돌려야 한다.
+
 ## 문서
 
 - `docs/db-spec.md` — DB 명세
 - `docs/api-list.md` — API 목록
+- `docs/api/` — 모듈별 요청·응답 명세
 - `docs/references.md` — 기획 원본(Figma 화면설계서, 구글 시트) 링크
 - `CLAUDE.md`, `.claude/rules/` — 구조와 코드 규칙
