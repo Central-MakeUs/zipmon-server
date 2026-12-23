@@ -211,8 +211,18 @@ describe('chores (e2e)', () => {
       const { data } = await user.call('get', `/chores/${idOf(31)}`);
       expect(data).toMatchObject({
         name: '변기 청소',
-        nextAppearOn: '2026-12-25',
+        nextAppearOn: '2027-01-01',
       });
+    });
+
+    it('온보딩에서 고르면 당일, 그 뒤에 넣으면 주기 뒤에 깨어난다', async () => {
+      await user.select(31);
+      const idOf = await user.select(31, 32);
+
+      const first = await user.call('get', `/chores/${idOf(31)}`);
+      const added = await user.call('get', `/chores/${idOf(32)}`);
+      expect(first.data.nextAppearOn).toBe('2026-12-23');
+      expect(added.data.nextAppearOn).toBe('2026-12-26');
     });
 
     it.each([
@@ -389,6 +399,21 @@ describe('chores (e2e)', () => {
       const today = await getToday();
 
       expect(today.chores[0]).toMatchObject({ overdueDays: 3 });
+    });
+
+    it('미뤄 둔 집안일을 끝내면 미루기가 풀려 다음 주기에 깨어난다', async () => {
+      const idOf = await user.select(19);
+      await user.call('put', `/chores/${idOf(19)}/snooze`, { days: 7 });
+      await finish(idOf(19));
+
+      const { data } = await user.call('get', `/chores/${idOf(19)}`);
+      expect(data).toMatchObject({
+        snoozedUntil: null,
+        nextAppearOn: '2026-12-24',
+      });
+      setNow('2026-12-24T00:00:00Z');
+      const nextDay = await getToday();
+      expect(namesOf(nextDay)).toEqual(['설거지']);
     });
 
     it('한 번도 안 한 것을 미리 깨우면 new 고, 안 하고 하루가 지나면 다시 잔다', async () => {

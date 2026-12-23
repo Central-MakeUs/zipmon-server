@@ -76,7 +76,11 @@ export class ChoreSelectionService {
           name: template.name,
           cycleDays: template.cycleDays,
           baseMinutes: template.baseMinutes,
-          nextAppearOn: today,
+          /** 온보딩에서 고른 것만 당일이다 — 첫날부터 재울 몬스터가 있어야 한다. 그 뒤에는 직접 추가할 때와 같다. */
+          nextAppearOn:
+            user.onboardedAt === null
+              ? today
+              : addDays(today, template.cycleDays),
         };
         if (!chore) {
           await this.userChoresRepository.create(

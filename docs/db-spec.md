@@ -233,9 +233,9 @@ steps는 앱이 통째로 읽고, 서버가 안을 들여다보는 조회는 없
 | base_minutes | SMALLINT | NOT NULL | 템플릿에서 복사, 사용자가 수정 가능. 직접 추가하면 10 |
 | custom_steps | TEXT[] | NULL | 직접 추가한 집안일의 동작 0~5개. 첫 값이 첫 동작. 앱이 만든 집안일은 항상 NULL이고 템플릿의 steps를 쓴다 |
 | last_done_at | TIMESTAMP | NULL | NULL이면 한 번도 안 한 집안일 |
-| next_appear_on | DATE | NOT NULL | 다음 등장일. 온보딩에서 고르면 그날, 나중에 직접 추가하면 추가한 날 + 주기 |
+| next_appear_on | DATE | NOT NULL | 다음 등장일. 온보딩에서 고르면 그날, 나중에 추가하거나 "방 다시 꾸미기"로 넣으면 그날 + 주기 |
 | woken_on | DATE | NULL | 마지막으로 깨어난 날. 오늘이면 오늘 깨어난 집안일 |
-| snoozed_until | DATE | NULL | 미루기. 집안일 하나 단위로 미루고, 이 날짜에 다시 깨어날 수 있다 |
+| snoozed_until | DATE | NULL | 미루기. 집안일 하나 단위로 미루고, 이 날짜에 다시 깨어날 수 있다. 그 전에 집안일을 끝내면 비운다 |
 | deleted_at | TIMESTAMP | NULL | 삭제 시각. 지난 기록이 남아야 해서 행을 지우지 않는다 |
 | created_at | TIMESTAMP | NOT NULL |  |
 

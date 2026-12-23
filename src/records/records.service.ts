@@ -98,6 +98,7 @@ export class RecordsService {
           getLocalDate(doneAt, user.timezone),
           chore.cycleDays,
         ),
+        snoozedUntil: null,
       },
     );
     if (user.firstKillAt === null) {
@@ -190,7 +191,7 @@ export class RecordsService {
     });
   }
 
-  /** 되돌린 뒤의 집안일을 준다. 재운 큰 몬스터·기념품·첫 처치 시각은 그대로 둔다. */
+  /** 되돌린 뒤의 집안일을 준다. 재운 큰 몬스터·기념품·첫 처치 시각은 그대로 두고, 기록하며 푼 미루기도 되살리지 않는다. */
   async deleteRecordWith(
     manager: EntityManager,
     user: UserModel,
