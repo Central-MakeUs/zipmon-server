@@ -1,11 +1,10 @@
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
+import { configureApp } from './common/config/app.config';
 import { resolveCorsOptions } from './common/config/cors.config';
 import { setupSwagger } from './common/config/swagger.config';
-import { HttpExceptionFilter } from './common/filters/http-exception.filter';
-import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -14,18 +13,7 @@ async function bootstrap() {
 
     app.enableCors(resolveCorsOptions());
 
-    app.useGlobalFilters(new HttpExceptionFilter());
-
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-        transformOptions: { enableImplicitConversion: true },
-      }),
-    );
-
-    app.useGlobalInterceptors(new ResponseInterceptor());
+    configureApp(app);
 
     setupSwagger(app);
 

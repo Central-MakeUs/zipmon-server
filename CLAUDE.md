@@ -18,7 +18,7 @@ spincell-server 에서 가져온 규칙이라 예시의 도메인 이름은 spin
 | 런타임 | Node **22 이상**(`.nvmrc`), npm >= 10 |
 | 프레임워크 | NestJS 11, TypeORM 0.3, PostgreSQL 16 |
 | 실행 | `docker compose up -d` → `npm run migration:run` → `npm run seed:run` → `npm run start:local` |
-| 검증 | `npm test` · `npm run lint` · `npm run build` |
+| 검증 | `npm test` · `npm run lint` · `npm run build` · `npm run test:e2e`(Docker 필요) |
 
 환경은 `NODE_ENV`(local·development·production)로 `.env.${NODE_ENV}` → `.env` 순으로 읽는다. 키 목록은 `.env.example`.
 

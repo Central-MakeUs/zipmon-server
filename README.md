@@ -8,11 +8,15 @@
 nvm use                       # Node 22
 npm install
 cp .env.example .env.local    # 값 채우기
-docker compose up -d          # 로컬 PostgreSQL
+docker compose up -d          # 로컬 PostgreSQL. 5432 가 이미 쓰이면 아래 "포트가 겹칠 때"
 npm run migration:run         # 테이블 16개 생성
 npm run seed:run              # 섹션·기본 집안일·기념품 넣기
 npm run start:local           # http://localhost:3000/health , /api (Swagger)
 ```
+
+### 포트가 겹칠 때
+
+이미 PostgreSQL 이 5432 를 쓰고 있으면 `POSTGRES_PORT=55432 docker compose up -d`로 띄우고, `.env.local`의 `DB_PORT`도 `55432`로 맞춘다.
 
 ## 명령어
 
@@ -20,6 +24,7 @@ npm run start:local           # http://localhost:3000/health , /api (Swagger)
 | --- | --- |
 | `npm run start:local` | 로컬 실행(watch) |
 | `npm test` · `npm run lint` · `npm run build` | 검증 |
+| `npm run test:e2e` | 전용 Docker DB(포트 55433)를 띄우고 HTTP 로 검증. 개발 DB 는 건드리지 않는다 |
 | `npm run migration:generate -- src/database/migrations/<이름>` | 엔티티와 DB 의 차이로 마이그레이션 생성 |
 | `npm run migration:run` | 빌드 후 마이그레이션 적용 |
 | `npm run migration:show` | 적용 여부 확인 |

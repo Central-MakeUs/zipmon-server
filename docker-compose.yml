@@ -27,3 +27,23 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # E2E 테스트 전용. `npm run test:e2e` 가 띄우고 매번 비운다. 개발 DB 와 섞이지 않게 포트와 저장소를 나눴다.
+  postgres-e2e:
+    image: postgres:16
+    container_name: zip-mon-postgres-e2e
+    profiles: ['e2e']
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: zipmon_e2e
+    ports:
+      - '127.0.0.1:55433:5432'
+    # 데이터를 메모리에만 둔다 — 내리면 사라진다.
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d zipmon_e2e']
+      interval: 1s
+      timeout: 5s
+      retries: 30
