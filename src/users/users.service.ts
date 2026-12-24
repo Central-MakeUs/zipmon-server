@@ -73,9 +73,7 @@ export class UsersService {
       id: user.id,
       nickname: user.nickname,
       avatarNo: user.avatarNo,
-      timezone: user.timezone,
       isOnboarded: user.onboardedAt !== null,
-      hasFirstKill: user.firstKillAt !== null,
     };
   }
 

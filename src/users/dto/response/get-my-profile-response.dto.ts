@@ -14,12 +14,6 @@ export class GetMyProfileResponseDto {
   @ApiProperty({ example: 3 })
   avatarNo: number;
 
-  @ApiProperty({ example: 'Asia/Seoul' })
-  timezone: string;
-
   @ApiProperty()
   isOnboarded: boolean;
-
-  @ApiProperty()
-  hasFirstKill: boolean;
 }

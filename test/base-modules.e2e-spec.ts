@@ -59,19 +59,18 @@ describe('users · notifications · sections · rewards (e2e)', () => {
         timezone: 'America/New_York',
       });
 
-      expect(response).toMatchObject({
-        status: 200,
-        data: {
-          id: 1,
-          nickname: '먼지사냥꾼',
-          avatarNo: 1,
-          timezone: 'America/New_York',
-          isOnboarded: false,
-          hasFirstKill: false,
-        },
+      expect(response.status).toBe(200);
+      expect(response.data).toEqual({
+        id: 1,
+        nickname: '먼지사냥꾼',
+        avatarNo: 1,
+        isOnboarded: false,
       });
       const me = await call('get', '/users/me', token);
       expect(me.data).toEqual(response.data);
+      /** 시간대는 응답에 없으므로 저장됐는지 직접 본다. */
+      const user = await app.get(UsersService).getUserById(1);
+      expect(user.timezone).toBe('America/New_York');
     });
 
     it('다른 사람의 닉네임이면 409 이고, 동시에 정하면 한 명만 성공한다', async () => {

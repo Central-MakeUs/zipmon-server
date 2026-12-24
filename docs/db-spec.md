@@ -47,7 +47,7 @@
 | timezone | VARCHAR(40) | NOT NULL, DEFAULT 'Asia/Seoul' | 등장일과 알림 시각 계산 기준. 앱을 열 때마다 기기 값으로 갱신한다 |
 | terms_agreed_at | TIMESTAMP | NULL | 약관에 동의한 시각. 로그인 화면(O-2)의 안내 문구로 동의를 받으므로 계정을 만들 때 적는다. 약관 버전은 저장하지 않는다 |
 | onboarded_at | TIMESTAMP | NULL | 온보딩을 끝낸 시각. NULL이면 온보딩 화면으로 보낸다 |
-| first_kill_at | TIMESTAMP | NULL | 첫 처치 시각. 알림 권한 요청(S-6)을 띄울지 판단 |
+| first_kill_at | TIMESTAMP | NULL | 첫 처치 시각. 기록 응답의 isFirstKill을 계산한다. 앱은 그 값으로 알림 권한 요청(S-6)을 띄운다 |
 | last_picked_on | DATE | NULL | 오늘 깨어날 집안일을 마지막으로 고른 날. 사용자의 현지 날짜 |
 | created_at | TIMESTAMP | NOT NULL |  |
 

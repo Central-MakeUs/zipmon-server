@@ -21,9 +21,7 @@
   "id": 1,
   "nickname": "먼지사냥꾼",
   "avatarNo": 3,
-  "timezone": "Asia/Seoul",
-  "isOnboarded": true,
-  "hasFirstKill": true
+  "isOnboarded": true
 }
 ```
 
@@ -31,7 +29,6 @@
 | --- | --- |
 | nickname | 아직 정하지 않았으면 `null` |
 | isOnboarded | `onboarded_at`이 있는지 |
-| hasFirstKill | `first_kill_at`이 있는지 |
 
 ## GET /users/nickname-availability
 
@@ -71,7 +68,7 @@
 
 응답 200: `GET /users/me`와 같다.
 
-시간대가 바뀌었으면 앱은 이 요청이 끝난 뒤 홈 API를 부른다.
+시간대는 저장만 하고 응답에는 담지 않는다. 앱은 마지막으로 보낸 값을 기억해 두고, 기기 시간대가 그것과 다르면 이 요청을 끝낸 뒤 홈 API를 부른다.
 
 | 코드 | 언제 |
 | --- | --- |

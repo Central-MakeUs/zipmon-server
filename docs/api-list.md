@@ -55,7 +55,7 @@
 
 | 메서드 | 경로 | 설명 | 화면 |
 | --- | --- | --- | --- |
-| GET | /users/me | 내 정보(닉네임, 얼굴, 온보딩 여부, 첫 처치 여부) | 앱 실행 |
+| GET | /users/me | 내 정보(닉네임, 얼굴, 온보딩 여부) | 앱 실행 |
 | GET | /users/nickname-availability?nickname= | 닉네임이 쓸 수 있는지 확인한다(규칙, 중복) | O-3, C-2 |
 | PATCH | /users/me | 닉네임, 얼굴, 시간대를 바꾼다. 닉네임은 저장할 때 한 번 더 중복을 확인한다 | O-3, C-2, 앱 실행 |
 | DELETE | /users/me | 계정을 바로 지운다. 되돌릴 수 없다. 애플 계정이면 탈퇴 직전에 받은 authorization code로 애플 토큰도 폐기한다 | C-3 |
