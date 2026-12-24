@@ -22,6 +22,13 @@ export class ChoreRecordsService {
     return this.choreRecordsRepository.findOneBy({ id, userId }, manager);
   }
 
+  async existsRecord(
+    userId: number,
+    manager?: EntityManager,
+  ): Promise<boolean> {
+    return this.choreRecordsRepository.existsByUserId(userId, manager);
+  }
+
   async findRecordByRequestId(
     requestId: string,
     userId: number,

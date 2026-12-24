@@ -34,7 +34,7 @@
 | 필드 | 설명 |
 | --- | --- |
 | boss.status | `active` / `defeated` |
-| boss.remainingCells | 남은 칸. 재운 뒤에 기록을 되돌려도 0으로 준다 (제안) |
+| boss.remainingCells | 남은 칸. 재웠으면 0 |
 | boss.todayRemainingCells | 오늘 더 줄일 수 있는 칸. 하루 4칸과 남은 칸 중 작은 쪽. 재웠으면 0 |
 | boss.reward | 재웠을 때 받은 기념품 `{ "code", "name", "earnedAt" }`. 아니면 `null` |
 

@@ -15,12 +15,6 @@ export class CreateRecordResponseDto {
   @ApiProperty({ example: 120 })
   recordId: number;
 
-  @ApiProperty({ example: 31 })
-  choreId: number;
-
-  @ApiProperty()
-  doneAt: Date;
-
   @ApiProperty({ type: String, nullable: true, example: '2026-12-30' })
   nextAppearOn: string | null;
 

@@ -50,6 +50,17 @@ export class WeeklyBossesRepository {
     );
   }
 
+  async updateUndefeated(
+    id: number,
+    status: BossStatus.ACTIVE | BossStatus.EXPIRED,
+    manager: EntityManager,
+  ): Promise<void> {
+    await this.repositoryOf(manager).update(
+      { id },
+      { status, defeatedAt: null },
+    );
+  }
+
   private repositoryOf(manager?: EntityManager): Repository<WeeklyBossModel> {
     return (
       manager?.getRepository(WeeklyBossModel) ?? this.weeklyBossesRepository

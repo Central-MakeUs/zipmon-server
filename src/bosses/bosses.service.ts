@@ -200,56 +200,78 @@ export class BossesService {
   }
 
   /**
-   * 그 처치가 큰 몬스터에 준 변화. 저장하지 않고 그 기록까지의 칸을 다시 센다 —
-   * 같은 요청이 다시 와도 처음과 같은 답을 주기 위해서다.
+   * 처치 기록을 지운 뒤에 부른다. 남은 기록으로 칸이 다 차지 않으면 재운 것과 받은 기념품을 취소한다.
+   * 사용자 행이 잠겨 있어야 한다.
    */
+  async revertRecord(
+    manager: EntityManager,
+    user: UserModel,
+    record: ChoreRecordModel,
+  ): Promise<void> {
+    const weekStart = getWeekStart(getLocalDate(record.doneAt, user.timezone));
+    const boss = await this.weeklyBossesRepository.findByWeekStart(
+      user.id,
+      weekStart,
+      manager,
+    );
+    if (boss?.status !== BossStatus.DEFEATED) return;
+
+    const records = await this.findWeekRecords(user, weekStart, manager);
+    const reducedCells = getReducedCells(this.toDoneDates(records, user));
+    if (reducedCells >= boss.totalCells) return;
+
+    /** 지난주 것을 되살리면 진행 중인 큰 몬스터가 둘이 된다. */
+    const thisWeekStart = getWeekStart(getLocalDate(new Date(), user.timezone));
+    await this.weeklyBossesRepository.updateUndefeated(
+      boss.id,
+      weekStart < thisWeekStart ? BossStatus.EXPIRED : BossStatus.ACTIVE,
+      manager,
+    );
+    await this.rewardsService.revokeReward(
+      manager,
+      user.id,
+      RewardKind.WEEKLY_TROPHY,
+      weekStart,
+    );
+  }
+
+  /** 그 처치로 재웠는지. 저장하지 않고 재운 시각과 견준다 — 같은 요청이 다시 와도 처음과 같은 답을 준다. */
   async getRecordEffect(
     manager: EntityManager,
     user: UserModel,
     record: ChoreRecordModel,
   ): Promise<BossRecordEffectResponseDto> {
     const weekStart = getWeekStart(getLocalDate(record.doneAt, user.timezone));
-    const boss = await this.findOrCreateBoss(manager, user.id, weekStart);
-    const records = await this.findWeekRecords(user, weekStart, manager);
-    const doneDates = this.toDoneDates(records, user);
-    const index = records.findIndex((item) => item.id === record.id);
-    const before = Math.min(
-      boss.totalCells,
-      getReducedCells(doneDates.slice(0, index)),
+    const boss = await this.weeklyBossesRepository.findByWeekStart(
+      user.id,
+      weekStart,
+      manager,
     );
-    const after = Math.min(
-      boss.totalCells,
-      getReducedCells(doneDates.slice(0, index + 1)),
+    if (boss?.defeatedAt?.getTime() !== record.doneAt.getTime()) {
+      return { isDefeatedNow: false, reward: null };
+    }
+
+    const earned = await this.rewardsService.findEarnedReward(
+      user.id,
+      RewardKind.WEEKLY_TROPHY,
+      weekStart,
+      manager,
     );
-    const defeatedTime = boss.defeatedAt?.getTime() ?? Infinity;
-    const doneTime = record.doneAt.getTime();
-    const isDefeatedNow = defeatedTime === doneTime;
-    const reward = isDefeatedNow
-      ? await this.rewardsService.findEarnedReward(
-          user.id,
-          RewardKind.WEEKLY_TROPHY,
-          weekStart,
-          manager,
-        )
-      : null;
 
     return {
-      reducedCells: defeatedTime < doneTime ? 0 : after - before,
-      remainingCells: defeatedTime <= doneTime ? 0 : boss.totalCells - after,
-      totalCells: boss.totalCells,
-      isDefeatedNow,
-      reward: reward
-        ? { code: reward.reward.code, name: reward.reward.name }
+      isDefeatedNow: true,
+      reward: earned
+        ? { code: earned.reward.code, name: earned.reward.name }
         : null,
     };
   }
 
-  /** 이번 주 큰 몬스터의 칸. `cleaningEventId` 를 주면 그 대청소가 줄인 칸도 센다. */
+  /** 이번 주 큰 몬스터의 칸과 그 대청소가 줄인 칸. */
   async getCurrentCells(
     manager: EntityManager,
     user: UserModel,
     now: Date,
-    cleaningEventId?: number,
+    cleaningEventId: number,
   ): Promise<{
     status: BossStatus;
     totalCells: number;
@@ -261,9 +283,7 @@ export class BossesService {
     const records = await this.findWeekRecords(user, weekStart, manager);
     const doneDates = this.toDoneDates(records, user);
     const otherDates = doneDates.filter(
-      (_date, index) =>
-        cleaningEventId === undefined ||
-        records[index].cleaningEventId !== cleaningEventId,
+      (_date, index) => records[index].cleaningEventId !== cleaningEventId,
     );
 
     return {
@@ -321,7 +341,7 @@ export class BossesService {
     return records.map((record) => getLocalDate(record.doneAt, user.timezone));
   }
 
-  /** 재운 뒤에 기록을 되돌려도 재운 상태는 그대로다. */
+  /** 재운 뒤에 시간대가 바뀌면 날짜별 칸 수가 달라질 수 있어서, 재웠으면 세지 않고 0으로 본다. */
   private getRemainingCells(
     boss: WeeklyBossModel,
     doneDates: string[],

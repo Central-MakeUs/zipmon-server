@@ -17,7 +17,6 @@ import { DataSource, EntityManager } from 'typeorm';
 import { RECORDS_MESSAGE } from './const/records-message.const';
 import { CreateRecordDto } from './dto/request/create-record.dto';
 import { CreateRecordResponseDto } from './dto/response/create-record-response.dto';
-import { DeleteRecordResponseDto } from './dto/response/delete-record-response.dto';
 import { GetRecordsResponseDto } from './dto/response/get-records-response.dto';
 
 /**
@@ -143,8 +142,6 @@ export class RecordsService {
 
     return {
       recordId: record.id,
-      choreId: record.userChoreId,
-      doneAt: record.doneAt,
       nextAppearOn: nextAppearOnMap.get(record.id) ?? null,
       nextEstimatedMinutes: estimate.estimatedMinutes,
       nextEstimateBasis: estimate.estimateBasis,
@@ -154,11 +151,8 @@ export class RecordsService {
     };
   }
 
-  async deleteRecord(
-    id: number,
-    userId: number,
-  ): Promise<DeleteRecordResponseDto> {
-    return this.dataSource.transaction(async (manager) => {
+  async deleteRecord(id: number, userId: number): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
       const user = await this.usersService.getUserForUpdate(manager, userId);
       const record = await this.choreRecordsService.findRecordById(
         id,
@@ -172,31 +166,16 @@ export class RecordsService {
         throw new ConflictException(RECORDS_MESSAGE.CLEANING_RECORD);
       }
 
-      const chore = await this.deleteRecordWith(manager, user, record);
-      const cells = await this.bossesService.getCurrentCells(
-        manager,
-        user,
-        new Date(),
-      );
-
-      return {
-        choreId: chore.id,
-        lastDoneAt: chore.lastDoneAt,
-        nextAppearOn: chore.nextAppearOn,
-        boss: {
-          remainingCells: cells.remainingCells,
-          totalCells: cells.totalCells,
-        },
-      };
+      await this.deleteRecordWith(manager, user, record);
     });
   }
 
-  /** 되돌린 뒤의 집안일을 준다. 재운 큰 몬스터·기념품·첫 처치 시각은 그대로 두고, 기록하며 푼 미루기도 되살리지 않는다. */
+  /** 그 기록으로 바뀐 것을 함께 돌린다. 기록하며 푼 미루기는 되살리지 않는다. */
   async deleteRecordWith(
     manager: EntityManager,
     user: UserModel,
     record: ChoreRecordModel,
-  ): Promise<UserChoreModel> {
+  ): Promise<void> {
     const latest = await this.choreRecordsService.findLatestRecordOfChore(
       record.userChoreId,
       manager,
@@ -215,13 +194,23 @@ export class RecordsService {
       user.id,
       manager,
     );
-    const values = {
-      lastDoneAt: previous?.doneAt ?? null,
-      nextAppearOn: record.prevNextAppearOn ?? chore.nextAppearOn,
-    };
-    await manager.update(UserChoreModel, { id: chore.id }, values);
-
-    return { ...chore, ...values };
+    await manager.update(
+      UserChoreModel,
+      { id: chore.id },
+      {
+        lastDoneAt: previous?.doneAt ?? null,
+        nextAppearOn: record.prevNextAppearOn ?? chore.nextAppearOn,
+      },
+    );
+    /** 남겨 두면 다음 처치가 첫 처치가 아니게 되어 알림 권한 요청(S-6)이 다시 뜨지 않는다. */
+    const hasRecord = await this.choreRecordsService.existsRecord(
+      user.id,
+      manager,
+    );
+    if (!hasRecord) {
+      await manager.update(UserModel, { id: user.id }, { firstKillAt: null });
+    }
+    await this.bossesService.revertRecord(manager, user, record);
   }
 
   async findRecords(
@@ -244,13 +233,11 @@ export class RecordsService {
     );
 
     return {
-      month,
       records: [...records].reverse().map((record) => ({
         id: record.id,
         choreId: record.userChoreId,
         choreName: record.userChore.name,
         zoneCode: record.userChore.zoneCode,
-        source: record.source,
         doneAt: record.doneAt,
         doneOn: getLocalDate(record.doneAt, user.timezone),
         durationSec: record.durationSec,

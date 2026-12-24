@@ -1,5 +1,4 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ChoreRecordSource } from 'src/chores/const/chore-record-source.const';
 
 export class RecordResponseDto {
   @ApiProperty({ example: 120 })
@@ -13,9 +12,6 @@ export class RecordResponseDto {
 
   @ApiProperty({ example: 'bath_toilet' })
   zoneCode: string;
-
-  @ApiProperty({ enum: ChoreRecordSource })
-  source: ChoreRecordSource;
 
   @ApiProperty()
   doneAt: Date;
@@ -36,9 +32,6 @@ export class RecordResponseDto {
 }
 
 export class GetRecordsResponseDto {
-  @ApiProperty({ example: '2026-12' })
-  month: string;
-
   @ApiProperty({ type: [RecordResponseDto] })
   records: RecordResponseDto[];
 }

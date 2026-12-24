@@ -55,4 +55,21 @@ export class RewardsService {
       .orIgnore()
       .execute();
   }
+
+  async revokeReward(
+    manager: EntityManager,
+    userId: number,
+    kind: RewardKind,
+    earnedPeriod: string,
+  ): Promise<void> {
+    const earned = await this.findEarnedReward(
+      userId,
+      kind,
+      earnedPeriod,
+      manager,
+    );
+    if (!earned) return;
+
+    await manager.delete(UserRewardModel, { id: earned.id });
+  }
 }

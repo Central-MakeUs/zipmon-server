@@ -84,19 +84,11 @@
   "totalCount": 3,
   "record": {
     "recordId": 121,
-    "choreId": 31,
-    "doneAt": "2026-12-26T01:10:00.000Z",
     "nextAppearOn": "2027-01-02",
     "nextEstimatedMinutes": 9,
     "nextEstimateBasis": "average",
     "isFirstKill": false,
-    "boss": {
-      "reducedCells": 1,
-      "remainingCells": 3,
-      "totalCells": 10,
-      "isDefeatedNow": false,
-      "reward": null
-    },
+    "boss": { "isDefeatedNow": false, "reward": null },
     "plant": { "stage": "growing", "isStageUp": false }
   }
 }
@@ -113,7 +105,7 @@
 
 ## DELETE /cleanings/{id}/checks/{choreId}
 
-체크를 취소하고 그 기록을 지운다. 화면 D-2b. 체크하지 않은 항목이면 아무것도 바꾸지 않고 200이다.
+체크를 취소하고 그 기록을 지운다. [되돌리기](records.md)와 똑같이 재운 큰 몬스터와 트로피도 취소될 수 있다. 화면 D-2b. 체크하지 않은 항목이면 아무것도 바꾸지 않고 200이다.
 
 응답 200
 

@@ -71,6 +71,13 @@ export class ChoreRecordsRepository {
     return this.choreRecordsRepository.count({ where: { userId } });
   }
 
+  async existsByUserId(
+    userId: number,
+    manager?: EntityManager,
+  ): Promise<boolean> {
+    return this.repositoryOf(manager).exists({ where: { userId } });
+  }
+
   /** 그 기록까지(그 기록 포함) 몇 개를 했는지. */
   async countUntil(
     record: ChoreRecordModel,

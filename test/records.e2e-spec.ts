@@ -38,7 +38,7 @@ describe('records · bosses · cleanings (e2e)', () => {
     });
 
   describe('처치 기록', () => {
-    it('기록하면 다음 등장일, 예상 시간, 첫 처치, 큰 몬스터 칸이 함께 바뀐다', async () => {
+    it('기록하면 다음 등장일, 예상 시간, 첫 처치를 준다', async () => {
       const idOf = await user.select(31);
 
       const first = await finish(idOf(31), 540);
@@ -46,19 +46,11 @@ describe('records · bosses · cleanings (e2e)', () => {
         status: 201,
         data: {
           recordId: 1,
-          choreId: 1,
-          doneAt: '2026-12-21T00:00:00.000Z',
           nextAppearOn: '2026-12-28',
           nextEstimatedMinutes: 9,
           nextEstimateBasis: 'last',
           isFirstKill: true,
-          boss: {
-            reducedCells: 1,
-            remainingCells: 9,
-            totalCells: 10,
-            isDefeatedNow: false,
-            reward: null,
-          },
+          boss: { isDefeatedNow: false, reward: null },
           plant: { stage: 'basic', isStageUp: false },
         },
       });
@@ -144,22 +136,37 @@ describe('records · bosses · cleanings (e2e)', () => {
       const old = await user.call('delete', '/records/1');
       expect(old.status).toBe(409);
       const undone = await user.call('delete', '/records/2');
-      expect(undone).toEqual({
-        status: 200,
-        data: {
-          choreId: 1,
-          lastDoneAt: '2026-12-21T00:00:00.000Z',
-          nextAppearOn: '2026-12-28',
-          boss: { remainingCells: 9, totalCells: 10 },
-        },
+      expect(undone).toEqual({ status: 200, data: null });
+      const once = await user.call('get', `/chores/${idOf(31)}`);
+      expect(once.data).toMatchObject({
+        lastDoneAt: '2026-12-21T00:00:00.000Z',
+        nextAppearOn: '2026-12-28',
       });
-      const last = await user.call('delete', '/records/1');
-      expect(last.data).toMatchObject({
+      const current = await user.call('get', '/bosses/current');
+      expect(current.data.boss.remainingCells).toBe(9);
+      await user.call('delete', '/records/1');
+      const never = await user.call('get', `/chores/${idOf(31)}`);
+      expect(never.data).toMatchObject({
         lastDoneAt: null,
         nextAppearOn: '2026-12-21',
       });
       const missing = await user.call('delete', '/records/1');
       expect(missing.status).toBe(404);
+    });
+
+    it('첫 처치를 되돌리면 다음 처치가 다시 첫 처치다', async () => {
+      const idOf = await user.select(31, 32);
+      const first = await finish(idOf(31));
+      await user.call('delete', `/records/${first.data.recordId}`);
+
+      const again = await finish(idOf(31));
+      setNow('2026-12-21T00:01:00Z');
+      const other = await finish(idOf(32));
+      await user.call('delete', `/records/${other.data.recordId}`);
+      const last = await finish(idOf(32));
+
+      expect(again.data.isFirstKill).toBe(true);
+      expect(last.data.isFirstKill).toBe(false);
     });
 
     it('다른 사용자의 기록은 404 다', async () => {
@@ -188,7 +195,6 @@ describe('records · bosses · cleanings (e2e)', () => {
       const january = await user.call('get', '/records?month=2027-01');
 
       expect(december.data).toMatchObject({
-        month: '2026-12',
         records: [
           /** 삭제한 집안일도 이름이 나오고, 가장 최근 기록이라 다음 등장일이 없다. */
           { choreName: '세면대 닦기', nextAppearOn: null },
@@ -236,8 +242,6 @@ describe('records · bosses · cleanings (e2e)', () => {
 
       expect(last.data).toMatchObject({
         boss: {
-          reducedCells: 1,
-          remainingCells: 0,
           isDefeatedNow: true,
           reward: { code: 'small_trophy', name: '작은 트로피' },
         },
@@ -245,9 +249,7 @@ describe('records · bosses · cleanings (e2e)', () => {
 
       setNow('2026-12-23T02:00:00Z');
       const extra = await finish(idOf(31));
-      expect(extra.data.boss).toMatchObject({
-        reducedCells: 0,
-        remainingCells: 0,
+      expect(extra.data.boss).toEqual({
         isDefeatedNow: false,
         reward: null,
       });
@@ -293,20 +295,76 @@ describe('records · bosses · cleanings (e2e)', () => {
       });
     });
 
-    it('재운 뒤에 되돌려도 재운 상태와 트로피는 그대로다', async () => {
+    it('되돌려서 칸이 덜 차면 재운 것과 트로피를 취소하고, 다시 채우면 다시 준다', async () => {
       const idOf = await user.select(31);
       const { last } = await defeat(idOf(31));
+      setNow('2026-12-23T02:00:00Z');
+      const extra = await finish(idOf(31));
 
-      const undone = await user.call(
-        'delete',
-        `/records/${last.data.recordId}`,
-      );
-      expect(undone.data.boss).toEqual({ remainingCells: 0, totalCells: 10 });
-      setNow('2026-12-23T03:00:00Z');
+      /** 칸을 채우지 않은 기록을 되돌리면 그대로다. */
+      await user.call('delete', `/records/${extra.data.recordId}`);
+      const kept = await user.call('get', '/rewards');
+      expect(kept.data.rewards).toMatchObject([{ count: 1 }]);
+
+      await user.call('delete', `/records/${last.data.recordId}`);
+      const { data } = await user.call('get', '/bosses/current');
+      expect(data.boss).toMatchObject({
+        status: 'active',
+        remainingCells: 1,
+        todayRemainingCells: 1,
+        defeatedAt: null,
+        reward: null,
+      });
+      const revoked = await user.call('get', '/rewards');
+      expect(revoked.data.rewards).toEqual([]);
+
       const again = await finish(idOf(31));
-      expect(again.data.boss.isDefeatedNow).toBe(false);
-      const { data } = await user.call('get', '/rewards');
-      expect(data.rewards).toMatchObject([{ code: 'small_trophy', count: 1 }]);
+      expect(again.data.boss.isDefeatedNow).toBe(true);
+      const earned = await user.call('get', '/rewards');
+      expect(earned.data.rewards).toMatchObject([
+        { code: 'small_trophy', count: 1 },
+      ]);
+    });
+
+    it('주가 바뀐 뒤에 되돌리면 지난주 것은 끝난 것이 된다', async () => {
+      const idOf = await user.select(31);
+      const { last } = await defeat(idOf(31));
+      setNow('2026-12-28T00:00:00Z');
+      await user.call('get', '/bosses/current');
+
+      await user.call('delete', `/records/${last.data.recordId}`);
+
+      const summary = await user.call('get', '/weekly-summaries/2026-12-21');
+      expect(summary.data.boss).toEqual({
+        totalCells: 10,
+        filledCells: 9,
+        defeatedAt: null,
+      });
+      await expect(
+        dataSource.query(
+          'SELECT status FROM weekly_bosses ORDER BY week_start',
+        ),
+      ).resolves.toEqual([{ status: 'expired' }, { status: 'active' }]);
+    });
+
+    it('대청소의 체크를 취소해도 재운 것을 취소한다', async () => {
+      const idOf = await user.select(31, 32);
+      for (const day of ['21', '22']) {
+        setNow(`2026-12-${day}T00:00:00Z`);
+        for (let i = 0; i < 4; i += 1) await finish(idOf(31));
+      }
+      setNow('2026-12-23T00:00:00Z');
+      const choreIds = [idOf(31), idOf(32)];
+      const cleaning = await user.call('post', '/cleanings', { choreIds });
+      const path = `/cleanings/${cleaning.data.id}/checks`;
+      await user.call('put', `${path}/${idOf(31)}`);
+      const checked = await user.call('put', `${path}/${idOf(32)}`);
+      expect(checked.data.record.boss.isDefeatedNow).toBe(true);
+
+      await user.call('delete', `${path}/${idOf(32)}`);
+
+      const { data } = await user.call('get', '/bosses/current');
+      expect(data.boss).toMatchObject({ status: 'active', remainingCells: 1 });
     });
 
     it('못 재우면 지난주 요약에 채운 칸을 주고, 새 몬스터는 10칸부터다', async () => {
@@ -446,11 +504,10 @@ describe('records · bosses · cleanings (e2e)', () => {
         checkedCount: 1,
         totalCount: 4,
         record: {
-          choreId: idOf(31),
           nextAppearOn: '2026-12-28',
           nextEstimateBasis: 'base',
           isFirstKill: true,
-          boss: { reducedCells: 1, remainingCells: 9 },
+          boss: { isDefeatedNow: false, reward: null },
         },
       });
       const again = await user.call('put', `${path}/checks/${idOf(31)}`);

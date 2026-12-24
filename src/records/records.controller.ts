@@ -16,7 +16,6 @@ import { UserId } from 'src/auth-token/decorators/user-id.decorator';
 import { AccessTokenGuard } from 'src/auth-token/guards/access-token.guard';
 import { ParsePgIntPipe } from 'src/common/pipes/parse-pg-int.pipe';
 import { GetRecordsQueryDto } from './dto/request/get-records-query.dto';
-import { DeleteRecordResponseDto } from './dto/response/delete-record-response.dto';
 import { GetRecordsResponseDto } from './dto/response/get-records-response.dto';
 import { RecordsService } from './records.service';
 
@@ -42,11 +41,7 @@ export class RecordsController {
   }
 
   @ApiOperation({ summary: '처치 되돌리기 API' })
-  @ApiResponse({
-    status: 200,
-    description: '성공',
-    type: DeleteRecordResponseDto,
-  })
+  @ApiResponse({ status: 200, description: '성공' })
   @ApiResponse({
     status: 409,
     description: '가장 최근 기록이 아니거나 대청소에서 만든 기록',
@@ -55,7 +50,7 @@ export class RecordsController {
   deleteRecord(
     @Param('id', ParsePgIntPipe) id: number,
     @UserId() userId: number,
-  ): Promise<DeleteRecordResponseDto> {
+  ): Promise<void> {
     return this.recordsService.deleteRecord(id, userId);
   }
 }
