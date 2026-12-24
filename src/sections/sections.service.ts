@@ -18,7 +18,6 @@ export class SectionsService {
       sections: sections.map((section) => ({
         code: section.code,
         name: section.name,
-        sort: section.sort,
         monsterType: {
           code: section.monsterType.code,
           name: section.monsterType.name,
@@ -29,7 +28,6 @@ export class SectionsService {
             code: zone.code,
             name: zone.name,
             monsterColor: zone.monsterColor,
-            sort: zone.sort,
             furniture: furniture
               .filter((item) => item.zoneCode === zone.code)
               .map((item) => ({

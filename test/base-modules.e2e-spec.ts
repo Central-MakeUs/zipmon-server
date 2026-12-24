@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { AuthTokenService } from 'src/auth-token/auth-token.service';
 import { AuthTransactionService } from 'src/auth/services/auth-transaction.service';
+import { ZONE_SEEDS } from 'src/database/const/section-seed.const';
 import { NotificationsService } from 'src/notifications/services/notifications.service';
 import { Provider } from 'src/users/const/providers.const';
 import { UsersService } from 'src/users/users.service';
@@ -213,7 +214,10 @@ describe('users · notifications · sections · rewards (e2e)', () => {
     it('섹션 3개, 구역 15개, 가구 26개를 순서대로 준다', async () => {
       const { data } = await call('get', '/sections');
       const { sections } = data as {
-        sections: { code: string; zones: { furniture: object[] }[] }[];
+        sections: {
+          code: string;
+          zones: { code: string; furniture: object[] }[];
+        }[];
       };
       const zones = sections.flatMap((section) => section.zones);
 
@@ -222,6 +226,14 @@ describe('users · notifications · sections · rewards (e2e)', () => {
         'kitchen',
         'bath',
       ]);
+      /** 앱은 받은 순서대로 그리므로 구역도 시드의 순서와 같아야 한다. */
+      expect(zones.map((zone) => zone.code)).toEqual(
+        sections.flatMap((section) =>
+          ZONE_SEEDS.filter((zone) => zone.sectionCode === section.code)
+            .sort((a, b) => a.sort - b.sort)
+            .map((zone) => zone.code),
+        ),
+      );
       expect(zones).toHaveLength(15);
       expect(zones.flatMap((zone) => zone.furniture)).toHaveLength(26);
     });

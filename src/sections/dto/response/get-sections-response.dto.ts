@@ -33,9 +33,6 @@ export class ZoneResponseDto {
   @ApiProperty({ example: 'aqua' })
   monsterColor: string;
 
-  @ApiProperty({ example: 1 })
-  sort: number;
-
   @ApiProperty({ type: [FurnitureResponseDto] })
   furniture: FurnitureResponseDto[];
 }
@@ -46,9 +43,6 @@ export class SectionResponseDto {
 
   @ApiProperty({ example: '화장실' })
   name: string;
-
-  @ApiProperty({ example: 3 })
-  sort: number;
 
   @ApiProperty({ type: MonsterTypeResponseDto })
   monsterType: MonsterTypeResponseDto;

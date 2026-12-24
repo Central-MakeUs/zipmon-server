@@ -20,14 +20,12 @@
     {
       "code": "bath",
       "name": "화장실",
-      "sort": 3,
       "monsterType": { "code": "bubble", "name": "거품 몬스터" },
       "zones": [
         {
           "code": "bath_toilet",
           "name": "변기",
           "monsterColor": "aqua",
-          "sort": 1,
           "furniture": [
             { "code": "toilet", "name": "변기", "standOrder": 1 }
           ]
@@ -38,6 +36,6 @@
 }
 ```
 
-- 섹션과 구역은 `sort` 순서로 준다.
+- 섹션과 구역은 보여 줄 순서대로 준다. 앱은 받은 순서대로 그린다.
 - `standOrder`가 `null`이면 몬스터가 그 가구 앞에 서지 않는다.
 - `ETag`를 준다. 앱이 `If-None-Match`로 같은 값을 보내면 본문 없이 304다.
