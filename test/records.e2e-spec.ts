@@ -269,10 +269,28 @@ describe('records · bosses · cleanings (e2e)', () => {
           earnedAt: '2026-12-23T01:00:00.000Z',
         },
       });
-      expect(
-        (data.records as { cellNo: number | null }[]).map((r) => r.cellNo),
-      ).toEqual([1, 2, 3, 4, null, 5, 6, 7, 8, null, 9, 10, null]);
-      expect(data.lastWeek).toBeNull();
+
+      /** 하루 4칸을 넘긴 것과 다 채운 뒤에 한 것은 빠진다. */
+      const filled = await user.call('get', '/bosses/current/cells');
+      expect(filled.data).toEqual({
+        weekStart: '2026-12-21',
+        weekEnd: '2026-12-27',
+        cells: [
+          ...Array<string>(4).fill('2026-12-21'),
+          ...Array<string>(4).fill('2026-12-22'),
+          ...Array<string>(2).fill('2026-12-23'),
+        ].map((doneOn, index) => ({
+          cellNo: index + 1,
+          choreName: '변기 청소',
+          doneOn,
+        })),
+      });
+      const summary = await user.call('get', '/weekly-summaries/2026-12-21');
+      expect(summary.data.boss).toEqual({
+        totalCells: 10,
+        filledCells: 10,
+        defeatedAt: '2026-12-23T01:00:00.000Z',
+      });
     });
 
     it('재운 뒤에 되돌려도 재운 상태와 트로피는 그대로다', async () => {
@@ -291,7 +309,7 @@ describe('records · bosses · cleanings (e2e)', () => {
       expect(data.rewards).toMatchObject([{ code: 'small_trophy', count: 1 }]);
     });
 
-    it('못 재우면 다음 주에 지난주 결과를 주고, 새 몬스터는 10칸부터다', async () => {
+    it('못 재우면 지난주 요약에 채운 칸을 주고, 새 몬스터는 10칸부터다', async () => {
       const idOf = await user.select(31);
       for (let i = 0; i < 5; i += 1) await finish(idOf(31));
       const { data: active } = await user.call('get', '/bosses/current');
@@ -314,16 +332,20 @@ describe('records · bosses · cleanings (e2e)', () => {
             remainingCells: 10,
             todayRemainingCells: 4,
           }) as object,
-          records: [],
-          lastWeek: {
-            weekStart: '2026-12-21',
-            totalCells: 10,
-            reducedCells: 4,
-            doneCount: 5,
-            activeDates: ['2026-12-21'],
-          },
         });
       }
+      const cells = await user.call('get', '/bosses/current/cells');
+      expect(cells.data).toEqual({
+        weekStart: '2026-12-28',
+        weekEnd: '2027-01-03',
+        cells: [],
+      });
+      const lastWeek = await user.call('get', '/weekly-summaries/2026-12-21');
+      expect(lastWeek.data).toMatchObject({
+        doneCount: 5,
+        activeDates: ['2026-12-21'],
+        boss: { totalCells: 10, filledCells: 4, defeatedAt: null },
+      });
       await expect(
         dataSource.query(
           'SELECT status FROM weekly_bosses ORDER BY week_start',
@@ -354,12 +376,18 @@ describe('records · bosses · cleanings (e2e)', () => {
           { choreId: idOf(33), name: '샤워실 청소', count: 2 },
           { choreId: idOf(31), name: '변기 청소', count: 1 },
         ],
+        otherChoreCount: 1,
         otherCount: 1,
-        boss: null,
+        boss: { totalCells: 10, filledCells: 4, defeatedAt: null },
       });
 
       const empty = await user.call('get', '/weekly-summaries/2026-12-14');
-      expect(empty.data).toMatchObject({ doneCount: 0, topChores: [] });
+      expect(empty.data).toMatchObject({
+        doneCount: 0,
+        topChores: [],
+        otherChoreCount: 0,
+        boss: null,
+      });
     });
 
     it.each(['2026-12-22', '2026-02-31', '2026-13-01', 'abc'])(

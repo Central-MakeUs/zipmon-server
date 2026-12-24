@@ -21,10 +21,8 @@ import {
 import { BossStatus } from './const/boss-status.const';
 import { BOSSES_MESSAGE } from './const/bosses-message.const';
 import { BossRecordEffectResponseDto } from './dto/response/boss-record-effect-response.dto';
-import {
-  GetCurrentBossResponseDto,
-  LastWeekBossResponseDto,
-} from './dto/response/get-current-boss-response.dto';
+import { GetBossCellsResponseDto } from './dto/response/get-boss-cells-response.dto';
+import { GetCurrentBossResponseDto } from './dto/response/get-current-boss-response.dto';
 import {
   GetWeeklySummaryResponseDto,
   TopChoreResponseDto,
@@ -52,18 +50,16 @@ export class BossesService {
       return this.findOrCreateBoss(manager, userId, weekStart);
     });
 
-    const [records, reward, lastWeek] = await Promise.all([
+    const [records, reward] = await Promise.all([
       this.findWeekRecords(user, weekStart),
       this.rewardsService.findEarnedReward(
         userId,
         RewardKind.WEEKLY_TROPHY,
         weekStart,
       ),
-      this.findLastWeek(user, addDays(weekStart, -7)),
     ]);
     const isDefeated = boss.status === BossStatus.DEFEATED;
     const doneDates = this.toDoneDates(records, user);
-    const cellNumbers = getCellNumbers(doneDates, boss.totalCells);
     const remainingCells = this.getRemainingCells(boss, doneDates);
     const todayCount = doneDates.filter((date) => date === today).length;
 
@@ -88,17 +84,37 @@ export class BossesService {
               }
             : null,
       },
-      records: records.map((record, index) => ({
-        id: record.id,
-        choreId: record.userChoreId,
-        choreName: record.userChore.name,
-        zoneCode: record.userChore.zoneCode,
-        source: record.source,
-        doneAt: record.doneAt,
-        doneOn: doneDates[index],
-        cellNo: cellNumbers[index],
-      })),
-      lastWeek,
+    };
+  }
+
+  async getCurrentBossCells(userId: number): Promise<GetBossCellsResponseDto> {
+    const user = await this.usersService.getUserById(userId);
+    const weekStart = getWeekStart(getLocalDate(new Date(), user.timezone));
+    const [records, boss] = await Promise.all([
+      this.findWeekRecords(user, weekStart),
+      this.weeklyBossesRepository.findByWeekStart(userId, weekStart),
+    ]);
+    const doneDates = this.toDoneDates(records, user);
+    const cellNumbers = getCellNumbers(
+      doneDates,
+      boss?.totalCells ?? BOSS_TOTAL_CELLS,
+    );
+
+    return {
+      weekStart,
+      weekEnd: addDays(weekStart, 6),
+      cells: records.flatMap((record, index) => {
+        const cellNo = cellNumbers[index];
+        if (cellNo === null) return [];
+
+        return [
+          {
+            cellNo,
+            choreName: record.userChore.name,
+            doneOn: doneDates[index],
+          },
+        ];
+      }),
     };
   }
 
@@ -121,6 +137,7 @@ export class BossesService {
       this.weeklyBossesRepository.findByWeekStart(userId, weekStart),
     ]);
 
+    const doneDates = this.toDoneDates(records, user);
     const choreMap = new Map<number, TopChoreResponseDto>();
     for (const { userChoreId, userChore } of records) {
       choreMap.set(userChoreId, {
@@ -137,14 +154,19 @@ export class BossesService {
       weekStart,
       weekEnd: addDays(weekStart, 6),
       doneCount: records.length,
-      activeDates: [...new Set(this.toDoneDates(records, user))],
+      activeDates: [...new Set(doneDates)],
       topChores,
+      otherChoreCount: choreMap.size - topChores.length,
       otherCount:
         records.length - topChores.reduce((sum, chore) => sum + chore.count, 0),
-      boss:
-        boss?.status === BossStatus.DEFEATED && boss.defeatedAt
-          ? { totalCells: boss.totalCells, defeatedAt: boss.defeatedAt }
-          : null,
+      boss: boss
+        ? {
+            totalCells: boss.totalCells,
+            filledCells:
+              boss.totalCells - this.getRemainingCells(boss, doneDates),
+            defeatedAt: boss.defeatedAt,
+          }
+        : null,
     };
   }
 
@@ -279,28 +301,6 @@ export class BossesService {
     );
 
     return manager.findOneByOrFail(WeeklyBossModel, { userId, weekStart });
-  }
-
-  private async findLastWeek(
-    user: UserModel,
-    weekStart: string,
-  ): Promise<LastWeekBossResponseDto | null> {
-    const boss = await this.weeklyBossesRepository.findByWeekStart(
-      user.id,
-      weekStart,
-    );
-    if (!boss || boss.status === BossStatus.DEFEATED) return null;
-
-    const records = await this.findWeekRecords(user, weekStart);
-    const doneDates = this.toDoneDates(records, user);
-
-    return {
-      weekStart,
-      totalCells: boss.totalCells,
-      reducedCells: Math.min(boss.totalCells, getReducedCells(doneDates)),
-      doneCount: records.length,
-      activeDates: [...new Set(doneDates)],
-    };
   }
 
   private async findWeekRecords(

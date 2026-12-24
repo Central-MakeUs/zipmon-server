@@ -11,12 +11,19 @@ export class TopChoreResponseDto {
   count: number;
 }
 
-export class DefeatedBossResponseDto {
+export class WeekBossResponseDto {
   @ApiProperty({ example: 10 })
   totalCells: number;
 
-  @ApiProperty()
-  defeatedAt: Date;
+  @ApiProperty({ example: 7, description: '채운 칸' })
+  filledCells: number;
+
+  @ApiProperty({
+    type: Date,
+    nullable: true,
+    description: '못 재웠으면 null',
+  })
+  defeatedAt: Date | null;
 }
 
 export class GetWeeklySummaryResponseDto {
@@ -35,13 +42,16 @@ export class GetWeeklySummaryResponseDto {
   @ApiProperty({ type: [TopChoreResponseDto] })
   topChores: TopChoreResponseDto[];
 
-  @ApiProperty({ example: 3 })
+  @ApiProperty({ example: 4, description: '나머지 집안일의 가짓수' })
+  otherChoreCount: number;
+
+  @ApiProperty({ example: 5, description: '나머지 집안일을 한 횟수' })
   otherCount: number;
 
   @ApiProperty({
-    type: DefeatedBossResponseDto,
+    type: WeekBossResponseDto,
     nullable: true,
-    description: '그 주에 재웠을 때만 값이 있다',
+    description: '그 주에 큰 몬스터가 없었으면 null',
   })
-  boss: DefeatedBossResponseDto | null;
+  boss: WeekBossResponseDto | null;
 }
