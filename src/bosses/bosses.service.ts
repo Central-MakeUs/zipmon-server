@@ -14,6 +14,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import {
   BOSS_DAILY_CELL_LIMIT,
   BOSS_TOTAL_CELLS,
+  getCellNumbers,
   getReducedCells,
   TOP_CHORES_LIMIT,
 } from './const/boss.const';
@@ -62,6 +63,7 @@ export class BossesService {
     ]);
     const isDefeated = boss.status === BossStatus.DEFEATED;
     const doneDates = this.toDoneDates(records, user);
+    const cellNumbers = getCellNumbers(doneDates, boss.totalCells);
     const remainingCells = this.getRemainingCells(boss, doneDates);
     const todayCount = doneDates.filter((date) => date === today).length;
 
@@ -94,6 +96,7 @@ export class BossesService {
         source: record.source,
         doneAt: record.doneAt,
         doneOn: doneDates[index],
+        cellNo: cellNumbers[index],
       })),
       lastWeek,
     };

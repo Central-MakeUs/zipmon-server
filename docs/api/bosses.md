@@ -35,7 +35,8 @@
       "zoneCode": "bath_toilet",
       "source": "timer",
       "doneAt": "2026-12-23T11:20:00.000Z",
-      "doneOn": "2026-12-23"
+      "doneOn": "2026-12-23",
+      "cellNo": 1
     }
   ],
   "lastWeek": {
@@ -55,6 +56,7 @@
 | boss.todayRemainingCells | 오늘 더 줄일 수 있는 칸. 하루 4칸과 남은 칸 중 작은 쪽. 재웠으면 0 |
 | boss.reward | 재웠을 때 받은 기념품 `{ "code", "name", "earnedAt" }`. 아니면 `null` |
 | records | 이번 주에 끝낸 집안일 전부. 날짜순 |
+| records.cellNo | 이 집안일이 채운 칸의 번호(1~10). 하루 4칸을 넘겼거나 다 채운 뒤에 한 것은 `null`. W-2는 `null`이 아닌 것만 칸에 그린다. 기록을 되돌리면 번호를 다시 매긴다 |
 | lastWeek | 지난주에 못 재웠을 때만 값이 있다. 이번 주 내내 같은 값을 준다. 재웠거나 지난주 큰 몬스터가 없으면 `null` |
 
 W-5를 이미 보여 줬는지는 앱이 기억한다.

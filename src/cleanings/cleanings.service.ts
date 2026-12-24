@@ -17,11 +17,11 @@ import { UsersService } from 'src/users/users.service';
 import { DataSource, EntityManager } from 'typeorm';
 import { CleaningStatus } from './const/cleaning-status.const';
 import { CLEANINGS_MESSAGE } from './const/cleanings-message.const';
-import { SouvenirResult } from './const/souvenir-result.const';
+import { TrophyResult } from './const/trophy-result.const';
 import { CreateCleaningDto } from './dto/request/create-cleaning.dto';
 import { CheckCleaningChoreResponseDto } from './dto/response/check-cleaning-chore-response.dto';
 import {
-  CleaningSouvenirResponseDto,
+  CleaningTrophyResponseDto,
   FinishCleaningResponseDto,
 } from './dto/response/finish-cleaning-response.dto';
 import { GetCleaningResponseDto } from './dto/response/get-cleaning-response.dto';
@@ -236,9 +236,9 @@ export class CleaningsService {
         id,
       );
       const isEnough = records.length * 2 >= event.choreIds.length;
-      const souvenir = isEnough
-        ? await this.grantSouvenir(manager, user, finishedAt)
-        : { result: SouvenirResult.NOT_ENOUGH, reward: null };
+      const trophy = isEnough
+        ? await this.grantTrophy(manager, user, finishedAt)
+        : { result: TrophyResult.NOT_ENOUGH, reward: null };
 
       return {
         id,
@@ -251,7 +251,7 @@ export class CleaningsService {
           totalCells: cells.totalCells,
           status: cells.status,
         },
-        souvenir,
+        trophy,
       };
     });
   }
@@ -320,16 +320,16 @@ export class CleaningsService {
     }
   }
 
-  /** 대청소 기념품은 한 달에 한 번이다. */
-  private async grantSouvenir(
+  /** 대청소 트로피는 한 달에 한 번이다. */
+  private async grantTrophy(
     manager: EntityManager,
     user: UserModel,
     finishedAt: Date,
-  ): Promise<CleaningSouvenirResponseDto> {
+  ): Promise<CleaningTrophyResponseDto> {
     const month = getLocalDate(finishedAt, user.timezone).slice(0, 7);
     const alreadyEarned = await this.rewardsService.findEarnedReward(
       user.id,
-      RewardKind.SOLO_SOUVENIR,
+      RewardKind.CLEANING_TROPHY,
       month,
       manager,
     );
@@ -337,7 +337,7 @@ export class CleaningsService {
       await this.rewardsService.grantReward(
         manager,
         user.id,
-        RewardKind.SOLO_SOUVENIR,
+        RewardKind.CLEANING_TROPHY,
         month,
         finishedAt,
       );
@@ -345,15 +345,13 @@ export class CleaningsService {
 
     const earned = await this.rewardsService.findEarnedReward(
       user.id,
-      RewardKind.SOLO_SOUVENIR,
+      RewardKind.CLEANING_TROPHY,
       month,
       manager,
     );
 
     return {
-      result: alreadyEarned
-        ? SouvenirResult.ALREADY_EARNED
-        : SouvenirResult.EARNED,
+      result: alreadyEarned ? TrophyResult.ALREADY_EARNED : TrophyResult.EARNED,
       reward: earned
         ? { code: earned.reward.code, name: earned.reward.name }
         : null,

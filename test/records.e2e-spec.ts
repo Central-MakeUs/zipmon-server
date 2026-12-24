@@ -269,7 +269,9 @@ describe('records · bosses · cleanings (e2e)', () => {
           earnedAt: '2026-12-23T01:00:00.000Z',
         },
       });
-      expect(data.records).toHaveLength(13);
+      expect(
+        (data.records as { cellNo: number | null }[]).map((r) => r.cellNo),
+      ).toEqual([1, 2, 3, 4, null, 5, 6, 7, 8, null, 9, 10, null]);
       expect(data.lastWeek).toBeNull();
     });
 
@@ -380,7 +382,7 @@ describe('records · bosses · cleanings (e2e)', () => {
       return data.id as number;
     };
 
-    it('예약하고, 시작하고, 체크하고, 끝내면 빗자루를 받는다', async () => {
+    it('예약하고, 시작하고, 체크하고, 끝내면 트로피를 받는다', async () => {
       const idOf = await user.select(31, 32, 33, 34);
       const choreIds = [idOf(33), idOf(31), idOf(32), idOf(34)];
       const none = await user.call('get', '/cleanings/current');
@@ -449,9 +451,9 @@ describe('records · bosses · cleanings (e2e)', () => {
             totalCells: 10,
             status: 'active',
           },
-          souvenir: {
+          trophy: {
             result: 'earned',
-            reward: { code: 'shiny_broom', name: '반짝 빗자루' },
+            reward: { code: 'cleaning_trophy', name: '대청소 트로피' },
           },
         },
       });
@@ -464,7 +466,7 @@ describe('records · bosses · cleanings (e2e)', () => {
         await user.call('put', `/cleanings/${id}/checks/${choreIds[0]}`);
         const { data } = await user.call('post', `/cleanings/${id}/finish`);
 
-        return data.souvenir.result as string;
+        return data.trophy.result as string;
       };
 
       const results = [

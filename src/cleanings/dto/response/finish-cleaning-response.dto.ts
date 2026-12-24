@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { BossStatus } from 'src/bosses/const/boss-status.const';
 import { BossCellsResponseDto } from 'src/bosses/dto/response/boss-cells-response.dto';
 import { RewardSummaryResponseDto } from 'src/rewards/dto/response/reward-summary-response.dto';
-import { SouvenirResult } from '../../const/souvenir-result.const';
+import { TrophyResult } from '../../const/trophy-result.const';
 
 export class CleaningBossResponseDto extends BossCellsResponseDto {
   @ApiProperty({ example: 2, description: '이 대청소가 줄인 칸' })
@@ -12,9 +12,9 @@ export class CleaningBossResponseDto extends BossCellsResponseDto {
   status: BossStatus;
 }
 
-export class CleaningSouvenirResponseDto {
-  @ApiProperty({ enum: SouvenirResult })
-  result: SouvenirResult;
+export class CleaningTrophyResponseDto {
+  @ApiProperty({ enum: TrophyResult })
+  result: TrophyResult;
 
   @ApiProperty({ type: RewardSummaryResponseDto, nullable: true })
   reward: RewardSummaryResponseDto | null;
@@ -36,6 +36,6 @@ export class FinishCleaningResponseDto {
   @ApiProperty({ type: CleaningBossResponseDto })
   boss: CleaningBossResponseDto;
 
-  @ApiProperty({ type: CleaningSouvenirResponseDto })
-  souvenir: CleaningSouvenirResponseDto;
+  @ApiProperty({ type: CleaningTrophyResponseDto })
+  trophy: CleaningTrophyResponseDto;
 }

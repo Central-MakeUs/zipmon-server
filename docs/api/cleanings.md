@@ -139,14 +139,14 @@
   "checkedCount": 2,
   "totalCount": 3,
   "boss": { "reducedCells": 2, "remainingCells": 2, "totalCells": 10, "status": "active" },
-  "souvenir": {
+  "trophy": {
     "result": "earned",
-    "reward": { "code": "shiny_broom", "name": "반짝 빗자루" }
+    "reward": { "code": "cleaning_trophy", "name": "대청소 트로피" }
   }
 }
 ```
 
-| souvenir.result | 뜻 | reward |
+| trophy.result | 뜻 | reward |
 | --- | --- | --- |
 | `earned` | 이번에 받음 | 값 있음 |
 | `already_earned` | 이번 달에 이미 받음 | 값 있음 |

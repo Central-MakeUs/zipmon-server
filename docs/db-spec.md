@@ -444,9 +444,9 @@ expired는 다음 주 큰 몬스터를 만들 때 지난주 것이 active로 남
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
-| code | VARCHAR(30) | PK | small_trophy / shiny_broom |
-| kind | VARCHAR(20) | NOT NULL | weekly_trophy(큰 몬스터) / solo_souvenir(혼자 대청소) |
-| name | VARCHAR(30) | NOT NULL | 작은 트로피, 반짝 빗자루 |
+| code | VARCHAR(30) | PK | small_trophy / cleaning_trophy |
+| kind | VARCHAR(20) | NOT NULL | weekly_trophy(큰 몬스터) / cleaning_trophy(혼자 대청소) |
+| name | VARCHAR(30) | NOT NULL | 작은 트로피, 대청소 트로피 |
 
 ### user_rewards
 
@@ -562,6 +562,7 @@ daily의 문구에는 몬스터 하나와 그 집안일 이름을 넣는다. 첫
 | --- | --- | --- |
 | A | users | last_picked_on 추가 |
 | A | users | terms_agreed_at 추가 (`AddTermsAgreedAt`) |
+| E | reward_items | 빗자루(shiny_broom)를 대청소 트로피(cleaning_trophy)로 교체 (`ReplaceBroomWithCleaningTrophy`) |
 | A~F | user_id FK 8개 | ON DELETE CASCADE. refresh_tokens에는 이미 있다 |
 | C | user_chores | UNIQUE(user_id, template_id) WHERE deleted_at IS NULL 추가 |
 | C | chore_records | request_id와 UNIQUE(user_id, request_id) 추가 |

@@ -50,6 +50,14 @@ export class BossRecordResponseDto {
 
   @ApiProperty({ example: '2026-12-23' })
   doneOn: string;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 1,
+    description: '이 집안일이 채운 칸의 번호(1부터). 칸을 못 채웠으면 null',
+  })
+  cellNo: number | null;
 }
 
 export class LastWeekBossResponseDto {
