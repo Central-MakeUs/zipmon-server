@@ -5,9 +5,6 @@ export class TodaySectionResponseDto {
   @ApiProperty({ example: 'bath' })
   sectionCode: string;
 
-  @ApiProperty()
-  isAwake: boolean;
-
   @ApiProperty({ example: 1 })
   todoCount: number;
 
@@ -18,9 +15,6 @@ export class TodaySectionResponseDto {
 export class TodayZoneResponseDto {
   @ApiProperty({ example: 'bath_toilet' })
   zoneCode: string;
-
-  @ApiProperty()
-  isAwake: boolean;
 
   @ApiProperty({ example: 1, description: '몬스터 머리 위 숫자' })
   awakeCount: number;

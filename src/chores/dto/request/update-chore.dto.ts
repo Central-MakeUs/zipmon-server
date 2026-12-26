@@ -12,8 +12,6 @@ import {
   Min,
 } from 'class-validator';
 import {
-  BASE_MINUTES_MAX,
-  BASE_MINUTES_MIN,
   CHORE_NAME_MAX_LENGTH,
   CHORE_STEP_MAX_LENGTH,
   CHORE_STEPS_MAX,
@@ -43,13 +41,6 @@ export class UpdateChoreDto {
   @Min(CYCLE_DAYS_MIN, { message: CHORES_MESSAGE.INVALID_CYCLE_DAYS })
   @Max(CYCLE_DAYS_MAX, { message: CHORES_MESSAGE.INVALID_CYCLE_DAYS })
   cycleDays?: number;
-
-  @ApiPropertyOptional({ description: '1~180' })
-  @IsOptional()
-  @IsInt({ message: CHORES_MESSAGE.INVALID_BASE_MINUTES })
-  @Min(BASE_MINUTES_MIN, { message: CHORES_MESSAGE.INVALID_BASE_MINUTES })
-  @Max(BASE_MINUTES_MAX, { message: CHORES_MESSAGE.INVALID_BASE_MINUTES })
-  baseMinutes?: number;
 
   @ApiPropertyOptional({
     type: [String],

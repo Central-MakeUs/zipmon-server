@@ -35,9 +35,6 @@ export class ChoreTemplateResponseDto {
 
   @ApiProperty({ type: [String] })
   steps: string[];
-
-  @ApiProperty({ example: 1 })
-  sort: number;
 }
 
 export class GetChoreTemplatesResponseDto {

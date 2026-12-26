@@ -47,8 +47,8 @@ export class TodayChoresService {
       .filter(({ state }) => state.isAwake)
       .sort(
         (a, b) =>
-          orderOf(a.chore.zoneCode) - orderOf(b.chore.zoneCode) ||
           b.state.daysPast - a.state.daysPast ||
+          orderOf(a.chore.zoneCode) - orderOf(b.chore.zoneCode) ||
           a.chore.id - b.chore.id,
       );
 
@@ -72,7 +72,6 @@ export class TodayChoresService {
 
         return {
           zoneCode,
-          isAwake: awake.length > 0,
           awakeCount: awake.length,
           isGrown,
           isNew:
@@ -95,7 +94,6 @@ export class TodayChoresService {
 
       return {
         sectionCode,
-        isAwake: awake.length > 0,
         todoCount: awake.length,
         estimatedMinutes: awake.reduce(
           (sum, { estimate }) => sum + estimate.estimatedMinutes,

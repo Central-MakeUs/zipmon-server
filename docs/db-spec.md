@@ -232,7 +232,7 @@ steps는 앱이 통째로 읽고, 서버가 안을 들여다보는 조회는 없
 | furniture_code | VARCHAR(30) | NULL, FK furniture | 관련 가구. 가구가 없거나 직접 추가한 집안일은 NULL |
 | name | VARCHAR(30) | NOT NULL |  |
 | cycle_days | SMALLINT | NULL, CHECK 1~90 | 템플릿에서 복사, 사용자가 수정 가능. 1이면 매일 하는 일. 빨래 개기는 NULL이고 고칠 수 없다 |
-| base_minutes | SMALLINT | NOT NULL | 템플릿에서 복사, 사용자가 수정 가능. 직접 추가하면 10 |
+| base_minutes | SMALLINT | NOT NULL | 템플릿에서 복사하거나 추가할 때 정한다. 직접 추가하면서 안 적으면 10. 그 뒤에는 고칠 수 없다 |
 | custom_steps | TEXT[] | NULL | 직접 추가한 집안일의 동작 0~5개. 첫 값이 첫 동작. 앱이 만든 집안일은 항상 NULL이고 템플릿의 steps를 쓴다 |
 | last_done_at | TIMESTAMP | NULL | NULL이면 한 번도 안 한 집안일 |
 | next_appear_on | DATE | NULL | 다음 등장일. 빨래 개기가 널기를 기다리는 동안은 NULL. 온보딩에서 고르면 그날, 나중에 추가하거나 "방 다시 꾸미기"로 넣으면 그날 + 주기 |

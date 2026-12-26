@@ -38,14 +38,13 @@
       "cycleDays": 7,
       "followsTemplateId": null,
       "baseMinutes": 10,
-      "steps": ["변기에 세제 뿌리기", "변기 안쪽 솔로 문지르기", "변좌와 겉면 닦고 물 내리기"],
-      "sort": 1
+      "steps": ["변기에 세제 뿌리기", "변기 안쪽 솔로 문지르기", "변좌와 겉면 닦고 물 내리기"]
     }
   ]
 }
 ```
 
-`GET /sections`처럼 `ETag`와 304를 쓴다. `steps`는 모두 3개다.
+`GET /sections`처럼 `ETag`와 304를 쓴다. `steps`는 모두 3개다. 섹션 → 구역 → 구역 안의 순서로 준다.
 
 `followsTemplateId`는 먼저 끝내야 하는 집안일이다. 지금은 빨래 개기(43) → 빨래 돌리기·널기(4) 하나뿐이다. 빨래 개기는 주기가 없어서 `cycleDays`가 `null`이고, 널기를 끝낸 다음 날 나타난다. 앱은 앞 집안일을 고르면 이것도 함께 선택된 것으로 보여 준다.
 
@@ -78,12 +77,11 @@
   "date": "2026-12-23",
   "todoCount": 1,
   "sections": [
-    { "sectionCode": "bath", "isAwake": true, "todoCount": 1, "estimatedMinutes": 9 }
+    { "sectionCode": "bath", "todoCount": 1, "estimatedMinutes": 9 }
   ],
   "zones": [
     {
       "zoneCode": "bath_toilet",
-      "isAwake": true,
       "awakeCount": 1,
       "isGrown": false,
       "isNew": false,
@@ -110,11 +108,11 @@
 | 필드 | 설명 |
 | --- | --- |
 | sections, zones | 내 집안일이 있는 것만 준다. 없는 섹션·구역에는 몬스터를 그리지 않는다 |
-| zones.awakeCount | 몬스터 머리 위 숫자 |
+| zones.awakeCount | 몬스터 머리 위 숫자. 0이면 자는 몬스터다 |
 | zones.isGrown | 커진 모습. 3일 이상 밀린 집안일이 있음 |
 | zones.isNew | 처음 모습. `isGrown`이 `true`면 `false` |
 | zones.standFurnitureCode | 앞에 설 가구. `null`이면 구역 기본 자리 |
-| chores | 깨어 있는 집안일만. 섹션 → 구역 → 많이 밀린 순 (제안) |
+| chores | 깨어 있는 집안일만. 예정일이 오래 지난 순이고, 같으면 섹션 → 구역 순 |
 | chores.lastDurationSec | 직전에 걸린 시간. 앱이 3배를 넘었는지 볼 때 쓴다. 없으면 `null` |
 | nextWake | 깨어 있는 집안일이 없을 때만 값이 있다 |
 
@@ -160,7 +158,7 @@
 
 ## GET /chores
 
-내 집안일 전체를 다음 등장 순으로 준다. 화면 M-1, S-8, H-4b, D-1, D-2.
+내 집안일 전체를 준다. 깨어 있는 것이 먼저(오래 지난 순)고, 그다음 자는 것이 깨어날 날 순이다. 화면 M-1, S-8, H-4b, D-1, D-2.
 
 응답 200
 
@@ -176,8 +174,7 @@
       "overdueDays": 0,
       "cycleDays": 7,
       "lastDoneAt": "2026-12-23T11:20:00.000Z",
-      "nextAppearOn": "2026-12-30",
-      "snoozedUntil": null,
+      "wakeOn": "2026-12-30",
       "baseMinutes": 10,
       "estimatedMinutes": 9,
       "estimateBasis": "average",
@@ -192,7 +189,8 @@
 | templateId | 직접 추가한 집안일은 `null` |
 | cycleDays | 빨래 개기는 주기가 없어서 `null` |
 | lastDoneAt | 한 번도 안 했으면 `null` |
-| nextAppearOn | 빨래 개기가 널기를 기다리는 동안은 `null`. 목록에서는 맨 뒤다 |
+| wakeOn | 자는 집안일이 깨어날 날. 다음 등장일과 미룬 날짜 중 늦은 날이고, 하루 5구역에 못 들어 밀린 것은 내일이다. 깨어 있으면 `null`. 빨래 개기가 널기를 기다리는 동안도 `null`이고 목록 맨 뒤에 온다 |
+| baseMinutes | 처음 정한 시간. 화면의 "보통 걸린 시간"은 `estimatedMinutes`다 |
 | isDoneToday | 오늘 이미 했는지. 깨우기 목록(S-8)에서 빼는 데 쓴다 (제안) |
 
 ## GET /chores/{id}
@@ -211,8 +209,7 @@
   "overdueDays": 0,
   "cycleDays": 7,
   "lastDoneAt": "2026-12-23T11:20:00.000Z",
-  "nextAppearOn": "2026-12-30",
-  "snoozedUntil": null,
+  "wakeOn": "2026-12-30",
   "baseMinutes": 10,
   "estimatedMinutes": 9,
   "estimateBasis": "average",
@@ -280,14 +277,13 @@
 
 ## PATCH /chores/{id}
 
-보낸 필드만 고친다. 화면 M-4.
+보낸 필드만 고친다. 보통 걸린 시간은 기록으로 계산하므로 고칠 수 없다. 화면 M-4, M-4b.
 
 | 필드 | 타입 | 필수 | 설명 |
 | --- | --- | --- | --- |
 | name | string | - | 1~30자 |
 | zoneCode | string | - | 구역 코드 |
 | cycleDays | number | - | 1~90 |
-| baseMinutes | number | - | 1~180 |
 | steps | string[] | - | 직접 추가한 집안일만. 전체를 바꾼다 |
 
 응답 200: `GET /chores/{id}`와 같다.

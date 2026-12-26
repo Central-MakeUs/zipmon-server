@@ -140,16 +140,16 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       const once = await user.call('get', `/chores/${idOf(31)}`);
       expect(once.data).toMatchObject({
         lastDoneAt: '2026-12-21T00:00:00.000Z',
-        nextAppearOn: '2026-12-28',
+        wakeOn: '2026-12-28',
       });
       const current = await user.call('get', '/bosses/current');
       expect(current.data.boss.remainingCells).toBe(9);
       await user.call('delete', '/records/1');
       const never = await user.call('get', `/chores/${idOf(31)}`);
-      expect(never.data).toMatchObject({
-        lastDoneAt: null,
-        nextAppearOn: '2026-12-21',
-      });
+      expect(never.data.lastDoneAt).toBeNull();
+      await expect(
+        dataSource.query('SELECT next_appear_on::text FROM user_chores'),
+      ).resolves.toEqual([{ next_appear_on: '2026-12-21' }]);
       const missing = await user.call('delete', '/records/1');
       expect(missing.status).toBe(404);
     });

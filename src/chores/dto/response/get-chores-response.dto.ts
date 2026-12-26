@@ -40,12 +40,10 @@ export class ChoreResponseDto {
     type: String,
     nullable: true,
     example: '2026-12-30',
-    description: '빨래 개기가 널기를 기다리는 동안은 null',
+    description:
+      '자고 있는 집안일이 깨어날 날. 깨어 있거나, 빨래 개기가 널기를 기다리면 null',
   })
-  nextAppearOn: string | null;
-
-  @ApiProperty({ type: String, nullable: true, example: '2026-12-26' })
-  snoozedUntil: string | null;
+  wakeOn: string | null;
 
   @ApiProperty({ example: 10 })
   baseMinutes: number;

@@ -13,7 +13,11 @@ import { UsersService } from 'src/users/users.service';
 import { DataSource, EntityManager } from 'typeorm';
 import { RECENT_RECORDS_LIMIT } from '../const/chore.const';
 import { getChoreEstimate } from '../const/chore-estimate.const';
-import { getChoreState } from '../const/chore-status.const';
+import {
+  ChoreStatus,
+  getChoreState,
+  getWakeOn,
+} from '../const/chore-status.const';
 import { CHORES_MESSAGE } from '../const/chores-message.const';
 import { getPlantStage, isPlantWithered } from '../const/plant.const';
 import { SnoozeChoreDto } from '../dto/request/snooze-chore.dto';
@@ -55,7 +59,6 @@ export class ChoresService {
         followsTemplateId: template.followsTemplateId,
         baseMinutes: template.baseMinutes,
         steps: template.steps,
-        sort: template.sort,
       })),
     };
   }
@@ -83,13 +86,21 @@ export class ChoresService {
       chores.map((chore) => chore.id),
     );
 
+    const responses = chores.map((chore) =>
+      this.toChoreResponse(
+        chore,
+        durationsMap.get(chore.id) ?? [],
+        user.timezone,
+      ),
+    );
+
+    /** 등장일 순으로 조회했으므로 깨어 있는 것끼리는 이미 오래 밀린 순이다. 깨어날 날이 없는 것은 맨 뒤다. */
+    const sortKeyOf = ({ status, wakeOn }: ChoreResponseDto) =>
+      status === ChoreStatus.ASLEEP ? (wakeOn ?? '9999-12-31') : '';
+
     return {
-      chores: chores.map((chore) =>
-        this.toChoreResponse(
-          chore,
-          durationsMap.get(chore.id) ?? [],
-          user.timezone,
-        ),
+      chores: responses.sort((a, b) =>
+        sortKeyOf(a).localeCompare(sortKeyOf(b)),
       ),
     };
   }
@@ -194,7 +205,6 @@ export class ChoresService {
         {
           name: body.name ?? chore.name,
           zoneCode: body.zoneCode ?? chore.zoneCode,
-          baseMinutes: body.baseMinutes ?? chore.baseMinutes,
           cycleDays,
           nextAppearOn,
           customSteps: steps.length > 0 ? steps : null,
@@ -319,8 +329,7 @@ export class ChoresService {
       overdueDays: state.overdueDays,
       cycleDays: chore.cycleDays,
       lastDoneAt: chore.lastDoneAt,
-      nextAppearOn: chore.nextAppearOn,
-      snoozedUntil: chore.snoozedUntil,
+      wakeOn: state.isAwake ? null : getWakeOn(chore, today),
       baseMinutes: chore.baseMinutes,
       estimatedMinutes: estimate.estimatedMinutes,
       estimateBasis: estimate.estimateBasis,
