@@ -15,9 +15,12 @@ import { CHORES_MESSAGE } from '../const/chores-message.const';
 import { pickChoreIdsToWake, rankZones } from '../const/daily-pick.const';
 import {
   GetTodayChoresResponseDto,
-  NextWakeResponseDto,
   TodayZoneResponseDto,
 } from '../dto/response/get-today-chores-response.dto';
+import {
+  GetTodaySummaryResponseDto,
+  NextWakeResponseDto,
+} from '../dto/response/get-today-summary-response.dto';
 import { WakeChoreResponseDto } from '../dto/response/wake-chore-response.dto';
 import { UserChoreModel } from '../entities/user-chore.entity';
 import { ChoreRecordsRepository } from '../repositories/chore-records.repository';
@@ -35,57 +38,14 @@ export class TodayChoresService {
     private readonly choreRecordsRepository: ChoreRecordsRepository,
   ) {}
 
-  async getTodayChores(userId: number): Promise<GetTodayChoresResponseDto> {
-    const user = await this.usersService.getUserById(userId);
-    const today = getLocalDate(new Date(), user.timezone);
-    const zoneInfoMap = await this.sectionsService.findZoneInfoMap();
-    await this.pickTodayChores(user, today, zoneInfoMap);
-
-    const chores = await this.findChoresWithState(user, today);
-    const orderOf = (zoneCode: string) => zoneInfoMap.get(zoneCode)?.order ?? 0;
-    const awakeChores = chores
-      .filter(({ state }) => state.isAwake)
-      .sort(
-        (a, b) =>
-          b.state.daysPast - a.state.daysPast ||
-          orderOf(a.chore.zoneCode) - orderOf(b.chore.zoneCode) ||
-          a.chore.id - b.chore.id,
-      );
-
-    const zoneCodes = [...new Set(chores.map(({ chore }) => chore.zoneCode))];
-    const zones = zoneCodes
-      .sort((a, b) => orderOf(a) - orderOf(b))
-      .map((zoneCode): TodayZoneResponseDto => {
-        const zoneChores = chores.filter(
-          ({ chore }) => chore.zoneCode === zoneCode,
-        );
-        const awake = zoneChores.filter(({ state }) => state.isAwake);
-        const isGrown = awake.some(
-          ({ state }) => state.daysPast >= GROWN_OVERDUE_DAYS,
-        );
-        /** 자기 구역의 가구만 본다. 다른 구역의 가구가 걸린 집안일(35·36·38번)은 여기서 걸러진다. */
-        const standFurnitureCode = zoneInfoMap
-          .get(zoneCode)
-          ?.standFurnitureCodes.find((code) =>
-            zoneChores.some(({ chore }) => chore.furnitureCode === code),
-          );
-
-        return {
-          zoneCode,
-          awakeCount: awake.length,
-          isGrown,
-          isNew:
-            !isGrown &&
-            awake.length > 0 &&
-            awake.every(({ chore }) => chore.lastDoneAt === null),
-          standFurnitureCode: standFurnitureCode ?? null,
-        };
-      });
-
+  async getTodaySummary(userId: number): Promise<GetTodaySummaryResponseDto> {
+    const { today, zoneInfoMap, chores, awakeChores } =
+      await this.findTodayChores(userId);
     const sectionOf = (zoneCode: string) =>
       zoneInfoMap.get(zoneCode)?.sectionCode ?? '';
+    /** 할 일이 없는 섹션도 준다. 집안일이 있는 섹션이면 자는 대표 몬스터를 그려야 한다. */
     const sectionCodes = [
-      ...new Set(zones.map(({ zoneCode }) => sectionOf(zoneCode))),
+      ...new Set(chores.map(({ chore }) => sectionOf(chore.zoneCode))),
     ];
     const sections = sectionCodes.map((sectionCode) => {
       const awake = awakeChores.filter(
@@ -110,12 +70,7 @@ export class TodayChoresService {
 
           return wakeOn === null ? [] : [{ ...item, wakeOn }];
         })
-        .sort(
-          (a, b) =>
-            a.wakeOn.localeCompare(b.wakeOn) ||
-            orderOf(a.chore.zoneCode) - orderOf(b.chore.zoneCode) ||
-            a.chore.id - b.chore.id,
-        )
+        .sort((a, b) => a.wakeOn.localeCompare(b.wakeOn))
         .at(0);
       nextWake = next
         ? {
@@ -128,13 +83,52 @@ export class TodayChoresService {
         : null;
     }
 
+    return { todoCount: awakeChores.length, sections, nextWake };
+  }
+
+  async getTodayChores(
+    sectionCode: string | undefined,
+    userId: number,
+  ): Promise<GetTodayChoresResponseDto> {
+    const today = await this.findTodayChores(userId);
+    const { zoneInfoMap } = today;
+    const isInSection = ({ chore }: { chore: UserChoreModel }) =>
+      sectionCode === undefined ||
+      zoneInfoMap.get(chore.zoneCode)?.sectionCode === sectionCode;
+    const chores = today.chores.filter(isInSection);
+    const awakeChores = today.awakeChores.filter(isInSection);
+
+    const zoneCodes = [...new Set(chores.map(({ chore }) => chore.zoneCode))];
+    const zones = zoneCodes.map((zoneCode): TodayZoneResponseDto => {
+      const zoneChores = chores.filter(
+        ({ chore }) => chore.zoneCode === zoneCode,
+      );
+      const awake = zoneChores.filter(({ state }) => state.isAwake);
+      const isGrown = awake.some(
+        ({ state }) => state.daysPast >= GROWN_OVERDUE_DAYS,
+      );
+      /** 자기 구역의 가구만 본다. 다른 구역의 가구가 걸린 집안일(35·36·38번)은 여기서 걸러진다. */
+      const standFurnitureCode = zoneInfoMap
+        .get(zoneCode)
+        ?.standFurnitureCodes.find((code) =>
+          zoneChores.some(({ chore }) => chore.furnitureCode === code),
+        );
+
+      return {
+        zoneCode,
+        awakeCount: awake.length,
+        isGrown,
+        isNew:
+          !isGrown &&
+          awake.length > 0 &&
+          awake.every(({ chore }) => chore.lastDoneAt === null),
+        standFurnitureCode: standFurnitureCode ?? null,
+      };
+    });
+
     return {
-      date: today,
-      todoCount: awakeChores.length,
-      sections,
       zones,
       chores: awakeChores.map((item) => this.toTodayChoreResponse(item)),
-      nextWake,
     };
   }
 
@@ -200,6 +194,27 @@ export class TodayChoresService {
       choreName: zone.chores[0].name,
       monsterName: zoneInfoMap.get(zone.zoneCode)?.monsterName ?? '',
     };
+  }
+
+  /** 오늘 몫을 고르고 내 집안일을 구역 순으로 준다. `awakeChores` 는 깨어 있는 것만 오래 지난 순이다. */
+  private async findTodayChores(userId: number) {
+    const user = await this.usersService.getUserById(userId);
+    const today = getLocalDate(new Date(), user.timezone);
+    const zoneInfoMap = await this.sectionsService.findZoneInfoMap();
+    await this.pickTodayChores(user, today, zoneInfoMap);
+
+    const orderOf = (zoneCode: string) => zoneInfoMap.get(zoneCode)?.order ?? 0;
+    const choresWithState = await this.findChoresWithState(user, today);
+    const chores = choresWithState.sort(
+      (a, b) =>
+        orderOf(a.chore.zoneCode) - orderOf(b.chore.zoneCode) ||
+        a.chore.id - b.chore.id,
+    );
+    const awakeChores = chores
+      .filter(({ state }) => state.isAwake)
+      .sort((a, b) => b.state.daysPast - a.state.daysPast);
+
+    return { today, zoneInfoMap, chores, awakeChores };
   }
 
   /**

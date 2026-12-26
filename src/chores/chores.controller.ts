@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -21,12 +22,14 @@ import { UserId } from 'src/auth-token/decorators/user-id.decorator';
 import { AccessTokenGuard } from 'src/auth-token/guards/access-token.guard';
 import { ParsePgIntPipe } from 'src/common/pipes/parse-pg-int.pipe';
 import { CreateChoreDto } from './dto/request/create-chore.dto';
+import { GetTodayChoresQueryDto } from './dto/request/get-today-chores-query.dto';
 import { SnoozeChoreDto } from './dto/request/snooze-chore.dto';
 import { UpdateChoreSelectionDto } from './dto/request/update-chore-selection.dto';
 import { UpdateChoreDto } from './dto/request/update-chore.dto';
 import { GetChoreDetailResponseDto } from './dto/response/get-chore-detail-response.dto';
 import { GetChoresResponseDto } from './dto/response/get-chores-response.dto';
 import { GetTodayChoresResponseDto } from './dto/response/get-today-chores-response.dto';
+import { GetTodaySummaryResponseDto } from './dto/response/get-today-summary-response.dto';
 import { SnoozeChoreResponseDto } from './dto/response/snooze-chore-response.dto';
 import { UpdateChoreSelectionResponseDto } from './dto/response/update-chore-selection-response.dto';
 import { WakeChoreResponseDto } from './dto/response/wake-chore-response.dto';
@@ -53,8 +56,25 @@ export class ChoresController {
   })
   @Header('Cache-Control', 'no-store')
   @Get('today')
-  getTodayChores(@UserId() userId: number): Promise<GetTodayChoresResponseDto> {
-    return this.todayChoresService.getTodayChores(userId);
+  getTodayChores(
+    @Query() query: GetTodayChoresQueryDto,
+    @UserId() userId: number,
+  ): Promise<GetTodayChoresResponseDto> {
+    return this.todayChoresService.getTodayChores(query.sectionCode, userId);
+  }
+
+  @ApiOperation({ summary: '오늘의 집안일 요약 조회 API' })
+  @ApiResponse({
+    status: 200,
+    description: '성공',
+    type: GetTodaySummaryResponseDto,
+  })
+  @Header('Cache-Control', 'no-store')
+  @Get('today/summary')
+  getTodaySummary(
+    @UserId() userId: number,
+  ): Promise<GetTodaySummaryResponseDto> {
+    return this.todayChoresService.getTodaySummary(userId);
   }
 
   @ApiOperation({ summary: '기본 집안일 고르기 API' })

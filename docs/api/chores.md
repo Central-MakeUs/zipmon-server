@@ -6,7 +6,8 @@
 | --- | --- | --- | --- |
 | GET | `/chore-templates` | 없음 | `GetChoreTemplatesResponseDto` |
 | GET | `/users/me/room` | 없음 | `GetMyRoomResponseDto` |
-| GET | `/chores/today` | 없음 | `GetTodayChoresResponseDto` |
+| GET | `/chores/today/summary` | 없음 | `GetTodaySummaryResponseDto` |
+| GET | `/chores/today` | `GetTodayChoresQueryDto` | `GetTodayChoresResponseDto` |
 | PUT | `/chores/selection` | `UpdateChoreSelectionDto` | `UpdateChoreSelectionResponseDto` |
 | GET | `/chores` | 없음 | `GetChoresResponseDto` |
 | GET | `/chores/{id}` | 없음 | `GetChoreDetailResponseDto` |
@@ -18,7 +19,7 @@
 | POST | `/chores/{id}/wake` | 없음 | `WakeChoreResponseDto` |
 
 - `{id}`가 있는 API는 없거나, 삭제했거나, 다른 사용자의 집안일이면 404다.
-- `/chores/today`와 `/chores/selection`은 `/chores/{id}`보다 먼저 등록한다.
+- `/chores/today`, `/chores/today/summary`, `/chores/selection`은 `/chores/{id}`보다 먼저 등록한다.
 - 처치 기록은 [records](records.md)에 있다.
 
 ## GET /chore-templates
@@ -66,19 +67,51 @@
 | plant.stage | `basic` / `growing`(10개 이상) / `flower`(30개 이상) |
 | plant.isWithered | 마지막 처치에서 7일이 지났는지. 기록이 하나도 없으면 `false` (제안) |
 
-## GET /chores/today
+## GET /chores/today/summary
 
-오늘의 집안일과 몬스터 상태다. 화면 H-1 ~ H-4. 그날 처음 부르면 오늘 깨어날 집안일을 고른다. 온보딩을 끝내기 전에는 고르지 않는다. 먼저 불러도 첫날 몬스터가 깨어나게 하기 위해서다 (제안). `Cache-Control: no-store`.
+전체 화면에 보이는 오늘의 요약이다. 화면 H-1, H-1c. `Cache-Control: no-store`.
 
 응답 200
 
 ```json
 {
-  "date": "2026-12-23",
   "todoCount": 1,
   "sections": [
     { "sectionCode": "bath", "todoCount": 1, "estimatedMinutes": 9 }
   ],
+  "nextWake": null
+}
+```
+
+| 필드 | 설명 |
+| --- | --- |
+| todoCount | 모든 섹션의 오늘 할 일 수. 섹션 화면의 가운데 버튼에도 이 값을 쓴다 |
+| sections | 내 집안일이 있는 섹션만 준다. 없는 섹션에는 대표 몬스터를 그리지 않는다 |
+| sections.todoCount | 0이면 대표 몬스터가 잔다 |
+| nextWake | 깨어 있는 집안일이 없을 때만 값이 있다 |
+
+깨어 있는 집안일이 없을 때의 `nextWake`:
+
+```json
+{ "id": 45, "name": "책상 닦기", "zoneCode": "living_desk", "wakeOn": "2026-12-24", "estimatedMinutes": 5 }
+```
+
+`wakeOn`은 다음 등장일과 미룬 날짜 중 늦은 날이다. 하루 5구역에 못 들어 밀린 집안일은 내일로 준다 (제안).
+
+집안일을 하나도 안 골랐으면 `sections`는 빈 배열이고 `nextWake`는 `null`이다.
+
+## GET /chores/today
+
+깨어 있는 집안일과 구역 몬스터다. 섹션 화면(H-1b, H-1d ~ H-1h, H-2c ~ H-2f, H-4)은 `sectionCode`를 보내고, 오늘 할 일 목록(H-3)은 빼고 부른다. `Cache-Control: no-store`.
+
+| 쿼리 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| sectionCode | string | - | `living` / `kitchen` / `bath`. 빼면 모든 섹션. 없는 섹션이면 빈 배열을 준다 |
+
+응답 200
+
+```json
+{
   "zones": [
     {
       "zoneCode": "bath_toilet",
@@ -100,31 +133,23 @@
       "lastDurationSec": 540,
       "steps": ["변기에 세제 뿌리기", "변기 안쪽 솔로 문지르기", "변좌와 겉면 닦고 물 내리기"]
     }
-  ],
-  "nextWake": null
+  ]
 }
 ```
 
 | 필드 | 설명 |
 | --- | --- |
-| sections, zones | 내 집안일이 있는 것만 준다. 없는 섹션·구역에는 몬스터를 그리지 않는다 |
+| zones | 내 집안일이 있는 구역만 준다. 없는 구역에는 몬스터를 그리지 않는다 |
 | zones.awakeCount | 몬스터 머리 위 숫자. 0이면 자는 몬스터다 |
 | zones.isGrown | 커진 모습. 3일 이상 밀린 집안일이 있음 |
 | zones.isNew | 처음 모습. `isGrown`이 `true`면 `false` |
 | zones.standFurnitureCode | 앞에 설 가구. `null`이면 구역 기본 자리 |
 | chores | 깨어 있는 집안일만. 예정일이 오래 지난 순이고, 같으면 섹션 → 구역 순 |
 | chores.lastDurationSec | 직전에 걸린 시간. 앱이 3배를 넘었는지 볼 때 쓴다. 없으면 `null` |
-| nextWake | 깨어 있는 집안일이 없을 때만 값이 있다 |
 
-깨어 있는 집안일이 없을 때의 `nextWake`:
+두 API 모두 그날 처음 부르면 오늘 깨어날 집안일을 고른다. 동시에 불러도 한 번만 고른다. 온보딩을 끝내기 전에는 고르지 않는다. 먼저 불러도 첫날 몬스터가 깨어나게 하기 위해서다 (제안).
 
-```json
-{ "id": 45, "name": "책상 닦기", "zoneCode": "living_desk", "wakeOn": "2026-12-24", "estimatedMinutes": 5 }
-```
-
-`wakeOn`은 다음 등장일과 미룬 날짜 중 늦은 날이다. 하루 5구역에 못 들어 밀린 집안일은 내일로 준다 (제안).
-
-집안일을 하나도 안 골랐으면 `sections`, `zones`, `chores`는 빈 배열이고 `nextWake`는 `null`이다.
+집안일을 끝내거나 깨우거나 미룬 뒤에는 앱이 요약과 보고 있는 섹션을 다시 부른다.
 
 ## PUT /chores/selection
 

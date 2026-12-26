@@ -1,6 +1,6 @@
 ## API 목록
 
-도메인 9개에 API 31개다. 명세 A~F(12/23 기준)와 화면설계서 v3의 1차 화면에서 뽑았다. 실제 경로 앞에는 모두 `/api/v1`이 붙는다. 요청과 응답의 모양은 [`api/`](api/README.md)에 모듈별로 있다.
+도메인 9개에 API 32개다. 명세 A~F(12/23 기준)와 화면설계서 v3의 1차 화면에서 뽑았다. 실제 경로 앞에는 모두 `/api/v1`이 붙는다. 요청과 응답의 모양은 [`api/`](api/README.md)에 모듈별로 있다.
 
 | 공통 규칙 | 내용 |
 | --- | --- |
@@ -15,7 +15,7 @@
 | 2. 계정 | 4 | users | O-3, C-2, C-3 |
 | 3. 기기 | 2 | user_devices | S-6, C-1 |
 | 4. 마스터 | 3 | sections, zones, monster_types, furniture, chore_templates, reward_items | 앱 실행 |
-| 5. 홈 | 2 | user_chores, chore_records, user_sections | H-1 ~ H-4, R-1 |
+| 5. 홈 | 3 | user_chores, chore_records, user_sections | H-1 ~ H-4, R-1 |
 | 6. 집안일 | 9 | user_chores | O-4, M-1, M-3 ~ M-5, S-7, S-8 |
 | 7. 처치 기록 | 3 | chore_records, weekly_bosses, user_rewards | S-2 ~ S-5, H-1j, M-2 |
 | 8. 대청소 | 1 | deep_cleanings, chore_records | D-1 ~ D-7b |
@@ -94,30 +94,34 @@ DELETE /users/me는 경로만 유저 아래이고 코드는 auth 모듈에 둔�
 | 홈에 보이는 것 | API |
 | --- | --- |
 | 섹션 탭(가진 섹션), 화분 | GET /users/me/room (아래) |
-| 방의 몬스터, 섹션별 오늘 상태, 오늘 할 일 | GET /chores/today (아래) |
+| 섹션별 오늘 상태, 오늘 할 일 수 | GET /chores/today/summary (아래) |
 | 제목 아래 큰 몬스터 띠 | GET /bosses/current (9번) |
 
 | 메서드 | 경로 | 설명 | 화면 |
 | --- | --- | --- | --- |
 | GET | /users/me/room | 내 방의 모습을 준다. 가진 섹션과 화분이다 | H-1, R-1 |
-| GET | /chores/today | 오늘의 집안일과 몬스터 상태를 준다. 그날 처음 부르면 오늘 깨어날 집안일을 고른다(명세 C). 여러 번 불러도 결과는 같다 | H-1, H-1b ~ H-1h, H-2c ~ H-2f, H-3, H-4 |
+| GET | /chores/today/summary | 전체 화면의 요약을 준다. 섹션별 할 일 수와 시간이다. 그날 처음 부르면 오늘 깨어날 집안일을 고른다(명세 C). 여러 번 불러도 결과는 같다 | H-1, H-1c |
+| GET | /chores/today | 깨어 있는 집안일과 구역 몬스터를 준다. `sectionCode`를 보내면 그 섹션만 준다. 처음 부를 때 하는 일은 요약과 같다 | H-1b, H-1d ~ H-1h, H-2c ~ H-2f, H-3, H-4 |
 
 | /users/me/room 응답 | 내용 |
 | --- | --- |
 | 가진 섹션 | user_sections의 섹션 코드 목록. 섹션 탭은 이 목록으로 그린다. 1차는 항상 3개다 |
 | 화분 | 지금 단계(기본/자람/꽃), 시들었는지. 끝낸 집안일 수로 계산한다(명세 E) |
 
-| /chores/today 응답 | 내용 |
+| /chores/today/summary 응답 | 내용 |
 | --- | --- |
-| 구역 몬스터 | 구역마다 깨어 있는지, 남은 일 수, 커진 모습인지, 처음 모습인지, 서는 가구 |
-| 섹션별 오늘 상태 | 섹션마다 대표 몬스터 상태, 오늘 할 일 수와 예상 시간 합계 |
-| 깨어 있는 집안일 | 이름, 구역, 상태(처음/오늘/N일째), 예상 시간과 그 근거(기본 시간/지난 기록/최근 평균), 직전에 걸린 시간, 동작 목록 |
+| 섹션별 오늘 상태 | 섹션마다 오늘 할 일 수와 예상 시간 합계. 0개면 대표 몬스터가 잔다 |
 | 오늘 할 일 수 | 깨어 있는 집안일 수 |
 | 다음에 깨어날 집안일 | 깨어 있는 집안일이 없을 때만 하나. 이름, 구역, 등장일, 예상 시간(H-1c) |
 
-가진 섹션과 화분은 "내 방이 지금 어떻게 생겼나"라서 유저 아래에 둔다. 섹션별 오늘 상태는 집안일에서 계산하는 값이라 /chores/today에 둔다. 구역 몬스터, 섹션별 오늘 상태, 깨어 있는 집안일, 오늘 할 일 수는 같은 user_chores 조회에서 나오므로 나누지 않는다. 잠든 집안일은 다음에 깨어날 하나 말고는 담지 않는다. 필요한 화면(M-1, S-8, H-4b)이 집안일 목록(GET /chores)으로 받는다.
+| /chores/today 응답 | 내용 |
+| --- | --- |
+| 구역 몬스터 | 구역마다 깨어 있는지, 남은 일 수, 커진 모습인지, 처음 모습인지, 서는 가구 |
+| 깨어 있는 집안일 | 이름, 구역, 상태(처음/오늘/N일째), 예상 시간과 그 근거(기본 시간/지난 기록/최근 평균), 직전에 걸린 시간, 동작 목록 |
 
-GET /chores/today와 GET /bosses/current는 처음 부를 때 DB에 쓰지만 여러 번 불러도 결과가 같다. 응답은 캐시하지 않는다(Cache-Control: no-store).
+가진 섹션과 화분은 "내 방이 지금 어떻게 생겼나"라서 유저 아래에 둔다. 섹션별 오늘 상태는 집안일에서 계산하는 값이라 /chores/today/summary에 둔다. 전체 화면은 개수와 시간만 보여 주므로 요약만 받고, 구역 몬스터와 집안일은 섹션 화면이나 목록을 열 때 받는다. 잠든 집안일은 다음에 깨어날 하나 말고는 담지 않는다. 필요한 화면(M-1, S-8, H-4b)이 집안일 목록(GET /chores)으로 받는다.
+
+GET /chores/today, GET /chores/today/summary, GET /bosses/current는 처음 부를 때 DB에 쓰지만 여러 번 불러도 결과가 같다. 응답은 캐시하지 않는다(Cache-Control: no-store).
 
 /users/me/room은 경로만 유저 아래이고 코드는 chores 모듈에 둔다. 화분을 처치 기록으로 계산하고, users 모듈은 맨 아래 층이라 sections·chores를 가져올 수 없다.
 

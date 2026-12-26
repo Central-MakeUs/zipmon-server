@@ -27,10 +27,14 @@ describe('chores (e2e)', () => {
     await app.close();
   });
 
+  /** 전체 화면의 요약과 모든 섹션의 집안일을 합친다. */
   const getToday = async (): Promise<Data> => {
-    const { data } = await user.call('get', '/chores/today');
+    const [summary, today] = await Promise.all([
+      user.call('get', '/chores/today/summary'),
+      user.call('get', '/chores/today'),
+    ]);
 
-    return data;
+    return { ...summary.data, ...today.data };
   };
   const namesOf = (today: Data) =>
     (today.chores as { name: string }[]).map((chore) => chore.name);
@@ -55,7 +59,6 @@ describe('chores (e2e)', () => {
     it('온보딩 전에 홈을 불러도 고른 날 바로 깨어난다', async () => {
       const before = await getToday();
       expect(before).toEqual({
-        date: '2026-12-23',
         todoCount: 0,
         sections: [],
         zones: [],
@@ -164,7 +167,7 @@ describe('chores (e2e)', () => {
       const idOf = await user.select(31);
 
       const today = await getToday();
-      expect(today).toMatchObject({ date, todoCount: 1 });
+      expect(today).toMatchObject({ todoCount: 1 });
 
       const { data } = await finish(idOf(31));
       const next = new Date(Date.parse(date) + 7 * 86_400_000)
@@ -208,6 +211,62 @@ describe('chores (e2e)', () => {
         ['설거지', '2026-12-26'],
         ['빨래 개기', null],
       ]);
+    });
+
+    it('섹션을 고르면 그 섹션의 구역과 집안일만 준다', async () => {
+      const idOf = await user.select(2, 8, 31, 32);
+      await finish(idOf(8));
+
+      const { data: summary } = await user.call('get', '/chores/today/summary');
+      const { data: all } = await user.call('get', '/chores/today');
+      const [living, kitchen, bath, unknown] = await Promise.all(
+        ['living', 'kitchen', 'bath', 'nowhere'].map(async (sectionCode) => {
+          const { data } = await user.call(
+            'get',
+            `/chores/today?sectionCode=${sectionCode}`,
+          );
+
+          return data;
+        }),
+      );
+
+      expect(Object.keys(summary)).toEqual([
+        'todoCount',
+        'sections',
+        'nextWake',
+      ]);
+      expect(Object.keys(all)).toEqual(['zones', 'chores']);
+      expect(namesOf(bath).sort()).toEqual(['변기 청소', '세면대 닦기'].sort());
+      expect([...living.zones, ...kitchen.zones, ...bath.zones]).toEqual(
+        all.zones,
+      );
+      expect(
+        [...namesOf(living), ...namesOf(kitchen), ...namesOf(bath)].sort(),
+      ).toEqual(namesOf(all).sort());
+      const parts: Record<string, Data> = { living, kitchen, bath };
+      for (const section of summary.sections as Data[]) {
+        const chores = parts[section.sectionCode as string].chores as {
+          estimatedMinutes: number;
+        }[];
+        expect(section).toMatchObject({
+          todoCount: chores.length,
+          estimatedMinutes: chores.reduce((a, c) => a + c.estimatedMinutes, 0),
+        });
+      }
+      expect(unknown).toEqual({ zones: [], chores: [] });
+    });
+
+    it('모두 잠든 섹션도 요약에 0개로 준다', async () => {
+      const idOf = await user.select(31);
+      await finish(idOf(31));
+
+      const { data } = await user.call('get', '/chores/today/summary');
+
+      expect(data).toMatchObject({
+        todoCount: 0,
+        sections: [{ sectionCode: 'bath', todoCount: 0, estimatedMinutes: 0 }],
+        nextWake: { name: '변기 청소' },
+      });
     });
 
     it('동시에 불러도 같은 답이다', async () => {
