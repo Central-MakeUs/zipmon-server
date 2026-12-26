@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-export class UncheckCleaningChoreResponseDto {
+export class UncheckDeepCleaningChoreResponseDto {
   @ApiProperty({ example: 0 })
   checkedCount: number;
 

@@ -8,7 +8,7 @@
 | DELETE | `/records/{id}` | 없음 | 없음 |
 | GET | `/records` | `GetRecordsQueryDto` | `GetRecordsResponseDto` |
 
-기록, 다음 등장일, 큰 몬스터, 기념품은 한 트랜잭션에서 바꾼다. [cleanings](cleanings.md)의 체크도 이 모듈의 서비스를 쓴다.
+기록, 다음 등장일, 큰 몬스터, 기념품은 한 트랜잭션에서 바꾼다. [deep-cleanings](deep-cleanings.md)의 체크도 이 모듈의 서비스를 쓴다.
 
 ## POST /chores/{id}/records
 

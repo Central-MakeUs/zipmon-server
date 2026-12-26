@@ -65,7 +65,7 @@ export class RecordsService {
         source: body.source,
         durationSec: body.durationSec ?? null,
         requestId: body.requestId,
-        cleaningEventId: null,
+        deepCleaningId: null,
       });
     });
   }
@@ -76,7 +76,7 @@ export class RecordsService {
     chore: UserChoreModel,
     values: Pick<
       ChoreRecordModel,
-      'source' | 'durationSec' | 'requestId' | 'cleaningEventId'
+      'source' | 'durationSec' | 'requestId' | 'deepCleaningId'
     >,
   ): Promise<CreateRecordResponseDto> {
     /** 첫 처치·재운 시각·받은 시각에 모두 이 값을 적는다. 같은 요청이 다시 왔을 때 시각이 같은지로 처음 결과를 되살린다. */
@@ -162,8 +162,8 @@ export class RecordsService {
       if (!record) {
         throw new NotFoundException(RECORDS_MESSAGE.RECORD_NOT_FOUND);
       }
-      if (record.source === ChoreRecordSource.CLEANING) {
-        throw new ConflictException(RECORDS_MESSAGE.CLEANING_RECORD);
+      if (record.source === ChoreRecordSource.DEEP_CLEANING) {
+        throw new ConflictException(RECORDS_MESSAGE.DEEP_CLEANING_RECORD);
       }
 
       await this.deleteRecordWith(manager, user, record);

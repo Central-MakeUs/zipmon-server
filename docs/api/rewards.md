@@ -7,7 +7,7 @@
 | GET | `/reward-items` | 없음 | `GetRewardItemsResponseDto` |
 | GET | `/rewards` | 없음 | `GetRewardsResponseDto` |
 
-기념품을 받는 API는 없다. 작은 트로피는 [records](records.md)에서 큰 몬스터를 재울 때, 대청소 트로피는 [cleanings](cleanings.md)에서 대청소를 끝낼 때 받는다.
+기념품을 받는 API는 없다. 작은 트로피는 [records](records.md)에서 큰 몬스터를 재울 때, 대청소 트로피는 [deep-cleanings](deep-cleanings.md)에서 대청소를 끝낼 때 받는다.
 
 ## GET /reward-items
 
@@ -19,7 +19,7 @@
 {
   "rewardItems": [
     { "code": "small_trophy", "kind": "weekly_trophy", "name": "작은 트로피" },
-    { "code": "cleaning_trophy", "kind": "cleaning_trophy", "name": "대청소 트로피" }
+    { "code": "deep_cleaning_trophy", "kind": "deep_cleaning_trophy", "name": "대청소 트로피" }
   ]
 }
 ```
@@ -27,7 +27,7 @@
 | kind | 받는 때 |
 | --- | --- |
 | `weekly_trophy` | 이번 주 큰 몬스터를 재움. 한 주에 한 번 |
-| `cleaning_trophy` | 대청소에서 절반 이상 함. 한 달에 한 번 |
+| `deep_cleaning_trophy` | 대청소에서 절반 이상 함. 한 달에 한 번 |
 
 ## GET /rewards
 

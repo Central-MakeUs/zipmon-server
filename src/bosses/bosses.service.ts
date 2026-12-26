@@ -271,19 +271,19 @@ export class BossesService {
     manager: EntityManager,
     user: UserModel,
     now: Date,
-    cleaningEventId: number,
+    deepCleaningId: number,
   ): Promise<{
     status: BossStatus;
     totalCells: number;
     remainingCells: number;
-    reducedByCleaning: number;
+    reducedByDeepCleaning: number;
   }> {
     const weekStart = getWeekStart(getLocalDate(now, user.timezone));
     const boss = await this.findOrCreateBoss(manager, user.id, weekStart);
     const records = await this.findWeekRecords(user, weekStart, manager);
     const doneDates = this.toDoneDates(records, user);
     const otherDates = doneDates.filter(
-      (_date, index) => records[index].cleaningEventId !== cleaningEventId,
+      (_date, index) => records[index].deepCleaningId !== deepCleaningId,
     );
 
     return {
@@ -293,7 +293,7 @@ export class BossesService {
           : BossStatus.ACTIVE,
       totalCells: boss.totalCells,
       remainingCells: this.getRemainingCells(boss, doneDates),
-      reducedByCleaning:
+      reducedByDeepCleaning:
         Math.min(boss.totalCells, getReducedCells(doneDates)) -
         Math.min(boss.totalCells, getReducedCells(otherDates)),
     };

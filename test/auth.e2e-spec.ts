@@ -292,11 +292,11 @@ describe('Auth (e2e)', () => {
          VALUES (1, 'bath_toilet', 31, '변기 청소', 7, 10, '2026-12-23')`,
       );
       await dataSource.query(
-        `INSERT INTO cleaning_events (user_id, status, chore_ids) VALUES (1, 'finished', '{1}')`,
+        `INSERT INTO deep_cleanings (user_id, status, chore_ids) VALUES (1, 'finished', '{1}')`,
       );
       await dataSource.query(
-        `INSERT INTO chore_records (user_id, user_chore_id, source, cleaning_event_id, done_at)
-         SELECT 1, c.id, 'cleaning', e.id, now() FROM user_chores c, cleaning_events e`,
+        `INSERT INTO chore_records (user_id, user_chore_id, source, deep_cleaning_id, done_at)
+         SELECT 1, c.id, 'deep_cleaning', e.id, now() FROM user_chores c, deep_cleanings e`,
       );
 
       const response = await deleteMe(accessToken).expect(200);
@@ -309,7 +309,7 @@ describe('Auth (e2e)', () => {
       for (const table of [
         'user_devices',
         'user_chores',
-        'cleaning_events',
+        'deep_cleanings',
         'chore_records',
       ]) {
         await expect(countOf(table)).resolves.toBe(0);

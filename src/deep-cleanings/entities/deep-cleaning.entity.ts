@@ -1,20 +1,20 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { BaseModel } from 'src/common/entities/base.entity';
 import { UserModel } from 'src/users/entities/users.entity';
-import { CleaningStatus } from '../const/cleaning-status.const';
+import { DeepCleaningStatus } from '../const/deep-cleaning-status.const';
 
 /**
  * 대청소 한 번이 한 행이다. 체크 여부는 저장하지 않는다 — `chore_records` 에 이 대청소와
  * 그 집안일의 행이 있으면 체크된 것이다. 예약과 진행 중을 합쳐 사용자마다 하나라서 부분 유니크로 막는다.
  */
-@Entity('cleaning_events')
+@Entity('deep_cleanings')
 @Index(['userId', 'status'])
 @Index(['userId', 'finishedAt'])
-@Index('UQ_cleaning_events_user_open', ['userId'], {
+@Index('UQ_deep_cleanings_user_open', ['userId'], {
   unique: true,
   where: `"status" IN ('scheduled', 'in_progress')`,
 })
-export class CleaningEventModel extends BaseModel {
+export class DeepCleaningModel extends BaseModel {
   @ManyToOne(() => UserModel, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: UserModel;
@@ -27,7 +27,7 @@ export class CleaningEventModel extends BaseModel {
   scheduledAt: Date | null;
 
   @Column({ type: 'varchar', length: 12 })
-  status: CleaningStatus;
+  status: DeepCleaningStatus;
 
   @Column({ type: 'timestamptz', nullable: true })
   startedAt: Date | null;

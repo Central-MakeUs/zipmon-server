@@ -13,8 +13,8 @@ import { ChoresModule } from './chores/chores.module';
 import { ChoreRecordModel } from './chores/entities/chore-record.entity';
 import { ChoreTemplateModel } from './chores/entities/chore-template.entity';
 import { UserChoreModel } from './chores/entities/user-chore.entity';
-import { CleaningsModule } from './cleanings/cleanings.module';
-import { CleaningEventModel } from './cleanings/entities/cleaning-event.entity';
+import { DeepCleaningsModule } from './deep-cleanings/deep-cleanings.module';
+import { DeepCleaningModel } from './deep-cleanings/entities/deep-cleaning.entity';
 import { SnakeNamingStrategy } from './database/snake-naming.strategy';
 import { PushLogModel } from './notifications/entities/push-log.entity';
 import { UserDeviceModel } from './notifications/entities/user-device.entity';
@@ -54,7 +54,7 @@ export const APP_ENTITIES = [
   ChoreTemplateModel,
   UserChoreModel,
   ChoreRecordModel,
-  CleaningEventModel,
+  DeepCleaningModel,
   WeeklyBossModel,
   RewardItemModel,
   UserRewardModel,
@@ -130,7 +130,7 @@ export const APP_ENTITIES = [
     RewardsModule,
     BossesModule,
     RecordsModule,
-    CleaningsModule,
+    DeepCleaningsModule,
     RemindersModule,
   ],
   controllers: [AppController],

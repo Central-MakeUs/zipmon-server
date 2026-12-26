@@ -6,14 +6,14 @@ import { ChoresModule } from 'src/chores/chores.module';
 import { RecordsModule } from 'src/records/records.module';
 import { RewardsModule } from 'src/rewards/rewards.module';
 import { UsersModule } from 'src/users/users.module';
-import { CleaningsController } from './cleanings.controller';
-import { CleaningsService } from './cleanings.service';
-import { CleaningEventModel } from './entities/cleaning-event.entity';
-import { CleaningEventsRepository } from './repositories/cleaning-events.repository';
+import { DeepCleaningsController } from './deep-cleanings.controller';
+import { DeepCleaningsService } from './deep-cleanings.service';
+import { DeepCleaningModel } from './entities/deep-cleaning.entity';
+import { DeepCleaningsRepository } from './repositories/deep-cleanings.repository';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([CleaningEventModel]),
+    TypeOrmModule.forFeature([DeepCleaningModel]),
     AuthTokenModule,
     BossesModule,
     ChoresModule,
@@ -21,7 +21,7 @@ import { CleaningEventsRepository } from './repositories/cleaning-events.reposit
     RewardsModule,
     UsersModule,
   ],
-  controllers: [CleaningsController],
-  providers: [CleaningsService, CleaningEventsRepository],
+  controllers: [DeepCleaningsController],
+  providers: [DeepCleaningsService, DeepCleaningsRepository],
 })
-export class CleaningsModule {}
+export class DeepCleaningsModule {}

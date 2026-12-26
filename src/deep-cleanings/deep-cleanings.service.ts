@@ -15,22 +15,22 @@ import { RewardsService } from 'src/rewards/rewards.service';
 import { UserModel } from 'src/users/entities/users.entity';
 import { UsersService } from 'src/users/users.service';
 import { DataSource, EntityManager } from 'typeorm';
-import { CleaningStatus } from './const/cleaning-status.const';
-import { CLEANINGS_MESSAGE } from './const/cleanings-message.const';
+import { DeepCleaningStatus } from './const/deep-cleaning-status.const';
+import { DEEP_CLEANINGS_MESSAGE } from './const/deep-cleanings-message.const';
 import { TrophyResult } from './const/trophy-result.const';
-import { CreateCleaningDto } from './dto/request/create-cleaning.dto';
-import { CheckCleaningChoreResponseDto } from './dto/response/check-cleaning-chore-response.dto';
+import { CreateDeepCleaningDto } from './dto/request/create-deep-cleaning.dto';
+import { CheckDeepCleaningChoreResponseDto } from './dto/response/check-deep-cleaning-chore-response.dto';
 import {
-  CleaningTrophyResponseDto,
-  FinishCleaningResponseDto,
-} from './dto/response/finish-cleaning-response.dto';
-import { GetCleaningResponseDto } from './dto/response/get-cleaning-response.dto';
-import { UncheckCleaningChoreResponseDto } from './dto/response/uncheck-cleaning-chore-response.dto';
-import { CleaningEventModel } from './entities/cleaning-event.entity';
-import { CleaningEventsRepository } from './repositories/cleaning-events.repository';
+  DeepCleaningTrophyResponseDto,
+  FinishDeepCleaningResponseDto,
+} from './dto/response/finish-deep-cleaning-response.dto';
+import { GetDeepCleaningResponseDto } from './dto/response/get-deep-cleaning-response.dto';
+import { UncheckDeepCleaningChoreResponseDto } from './dto/response/uncheck-deep-cleaning-chore-response.dto';
+import { DeepCleaningModel } from './entities/deep-cleaning.entity';
+import { DeepCleaningsRepository } from './repositories/deep-cleanings.repository';
 
 @Injectable()
-export class CleaningsService {
+export class DeepCleaningsService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly usersService: UsersService,
@@ -39,21 +39,23 @@ export class CleaningsService {
     private readonly recordsService: RecordsService,
     private readonly bossesService: BossesService,
     private readonly rewardsService: RewardsService,
-    private readonly cleaningEventsRepository: CleaningEventsRepository,
+    private readonly deepCleaningsRepository: DeepCleaningsRepository,
   ) {}
 
-  async createCleaning(
-    body: CreateCleaningDto,
+  async createDeepCleaning(
+    body: CreateDeepCleaningDto,
     userId: number,
-  ): Promise<GetCleaningResponseDto> {
+  ): Promise<GetDeepCleaningResponseDto> {
     const now = new Date();
     const scheduledAt =
       body.scheduledAt != null ? new Date(body.scheduledAt) : null;
     if (scheduledAt && Number.isNaN(scheduledAt.getTime())) {
-      throw new BadRequestException(CLEANINGS_MESSAGE.INVALID_SCHEDULED_AT);
+      throw new BadRequestException(
+        DEEP_CLEANINGS_MESSAGE.INVALID_SCHEDULED_AT,
+      );
     }
     if (scheduledAt && scheduledAt < now) {
-      throw new BadRequestException(CLEANINGS_MESSAGE.PAST_SCHEDULED_AT);
+      throw new BadRequestException(DEEP_CLEANINGS_MESSAGE.PAST_SCHEDULED_AT);
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -65,61 +67,67 @@ export class CleaningsService {
       );
       const activeChores = chores.filter((chore) => chore.deletedAt === null);
       if (activeChores.length !== body.choreIds.length) {
-        throw new NotFoundException(CLEANINGS_MESSAGE.CHORE_NOT_FOUND);
+        throw new NotFoundException(DEEP_CLEANINGS_MESSAGE.CHORE_NOT_FOUND);
       }
 
-      const openEvent = await this.cleaningEventsRepository.findOpenByUserId(
-        userId,
-        manager,
-      );
-      if (openEvent) {
-        throw new ConflictException(CLEANINGS_MESSAGE.ALREADY_OPEN);
+      const openDeepCleaning =
+        await this.deepCleaningsRepository.findOpenByUserId(userId, manager);
+      if (openDeepCleaning) {
+        throw new ConflictException(DEEP_CLEANINGS_MESSAGE.ALREADY_OPEN);
       }
 
-      const id = await this.cleaningEventsRepository.create(
+      const id = await this.deepCleaningsRepository.create(
         {
           userId,
           choreIds: body.choreIds,
           scheduledAt,
           status: scheduledAt
-            ? CleaningStatus.SCHEDULED
-            : CleaningStatus.IN_PROGRESS,
+            ? DeepCleaningStatus.SCHEDULED
+            : DeepCleaningStatus.IN_PROGRESS,
           startedAt: scheduledAt ? null : now,
         },
         manager,
       );
-      const event = await this.getEvent(id, userId, manager);
+      const deepCleaning = await this.getDeepCleaning(id, userId, manager);
 
-      return this.toCleaningResponse(event, manager);
+      return this.toDeepCleaningResponse(deepCleaning, manager);
     });
   }
 
-  async findCurrentCleaning(
+  async findCurrentDeepCleaning(
     userId: number,
-  ): Promise<GetCleaningResponseDto | null> {
-    const event = await this.cleaningEventsRepository.findOpenByUserId(userId);
-    if (!event) return null;
+  ): Promise<GetDeepCleaningResponseDto | null> {
+    const deepCleaning =
+      await this.deepCleaningsRepository.findOpenByUserId(userId);
+    if (!deepCleaning) return null;
 
-    return this.toCleaningResponse(event);
+    return this.toDeepCleaningResponse(deepCleaning);
   }
 
-  async startCleaning(
+  async startDeepCleaning(
     id: number,
     userId: number,
-  ): Promise<GetCleaningResponseDto> {
+  ): Promise<GetDeepCleaningResponseDto> {
     return this.dataSource.transaction(async (manager) => {
-      const { event } = await this.getEventForUpdate(manager, id, userId);
-      if (event.status !== CleaningStatus.SCHEDULED) {
-        throw new ConflictException(CLEANINGS_MESSAGE.NOT_SCHEDULED);
+      const { deepCleaning } = await this.getDeepCleaningForUpdate(
+        manager,
+        id,
+        userId,
+      );
+      if (deepCleaning.status !== DeepCleaningStatus.SCHEDULED) {
+        throw new ConflictException(DEEP_CLEANINGS_MESSAGE.NOT_SCHEDULED);
       }
 
       const values = {
-        status: CleaningStatus.IN_PROGRESS,
+        status: DeepCleaningStatus.IN_PROGRESS,
         startedAt: new Date(),
       };
-      await this.cleaningEventsRepository.updateById(id, values, manager);
+      await this.deepCleaningsRepository.updateById(id, values, manager);
 
-      return this.toCleaningResponse({ ...event, ...values }, manager);
+      return this.toDeepCleaningResponse(
+        { ...deepCleaning, ...values },
+        manager,
+      );
     });
   }
 
@@ -127,16 +135,17 @@ export class CleaningsService {
     id: number,
     choreId: number,
     userId: number,
-  ): Promise<CheckCleaningChoreResponseDto> {
+  ): Promise<CheckDeepCleaningChoreResponseDto> {
     return this.dataSource.transaction(async (manager) => {
-      const { user, event } = await this.getEventForUpdate(manager, id, userId);
-      this.validateCheckable(event, choreId);
+      const { user, deepCleaning } = await this.getDeepCleaningForUpdate(
+        manager,
+        id,
+        userId,
+      );
+      this.validateCheckable(deepCleaning, choreId);
 
       const records =
-        await this.choreRecordsService.findRecordsByCleaningEventId(
-          id,
-          manager,
-        );
+        await this.choreRecordsService.findRecordsByDeepCleaningId(id, manager);
       const checked = records.find((record) => record.userChoreId === choreId);
       if (checked) {
         const record = await this.recordsService.getRecordResultWith(
@@ -147,7 +156,7 @@ export class CleaningsService {
 
         return {
           checkedCount: records.length,
-          totalCount: event.choreIds.length,
+          totalCount: deepCleaning.choreIds.length,
           record,
         };
       }
@@ -163,8 +172,8 @@ export class CleaningsService {
         user,
         chore,
         {
-          source: ChoreRecordSource.CLEANING,
-          cleaningEventId: id,
+          source: ChoreRecordSource.DEEP_CLEANING,
+          deepCleaningId: id,
           durationSec: null,
           requestId: null,
         },
@@ -172,7 +181,7 @@ export class CleaningsService {
 
       return {
         checkedCount: records.length + 1,
-        totalCount: event.choreIds.length,
+        totalCount: deepCleaning.choreIds.length,
         record,
       };
     });
@@ -182,16 +191,17 @@ export class CleaningsService {
     id: number,
     choreId: number,
     userId: number,
-  ): Promise<UncheckCleaningChoreResponseDto> {
+  ): Promise<UncheckDeepCleaningChoreResponseDto> {
     return this.dataSource.transaction(async (manager) => {
-      const { user, event } = await this.getEventForUpdate(manager, id, userId);
-      this.validateCheckable(event, choreId);
+      const { user, deepCleaning } = await this.getDeepCleaningForUpdate(
+        manager,
+        id,
+        userId,
+      );
+      this.validateCheckable(deepCleaning, choreId);
 
       const records =
-        await this.choreRecordsService.findRecordsByCleaningEventId(
-          id,
-          manager,
-        );
+        await this.choreRecordsService.findRecordsByDeepCleaningId(id, manager);
       const checked = records.find((record) => record.userChoreId === choreId);
       if (checked) {
         await this.recordsService.deleteRecordWith(manager, user, checked);
@@ -199,34 +209,35 @@ export class CleaningsService {
 
       return {
         checkedCount: records.length - (checked ? 1 : 0),
-        totalCount: event.choreIds.length,
+        totalCount: deepCleaning.choreIds.length,
       };
     });
   }
 
-  async finishCleaning(
+  async finishDeepCleaning(
     id: number,
     userId: number,
-  ): Promise<FinishCleaningResponseDto> {
+  ): Promise<FinishDeepCleaningResponseDto> {
     return this.dataSource.transaction(async (manager) => {
-      const { user, event } = await this.getEventForUpdate(manager, id, userId);
-      if (event.status !== CleaningStatus.IN_PROGRESS) {
-        throw new ConflictException(CLEANINGS_MESSAGE.NOT_IN_PROGRESS);
+      const { user, deepCleaning } = await this.getDeepCleaningForUpdate(
+        manager,
+        id,
+        userId,
+      );
+      if (deepCleaning.status !== DeepCleaningStatus.IN_PROGRESS) {
+        throw new ConflictException(DEEP_CLEANINGS_MESSAGE.NOT_IN_PROGRESS);
       }
 
       const records =
-        await this.choreRecordsService.findRecordsByCleaningEventId(
-          id,
-          manager,
-        );
+        await this.choreRecordsService.findRecordsByDeepCleaningId(id, manager);
       if (records.length === 0) {
-        throw new ConflictException(CLEANINGS_MESSAGE.NOTHING_CHECKED);
+        throw new ConflictException(DEEP_CLEANINGS_MESSAGE.NOTHING_CHECKED);
       }
 
       const finishedAt = new Date();
-      await this.cleaningEventsRepository.updateById(
+      await this.deepCleaningsRepository.updateById(
         id,
-        { status: CleaningStatus.FINISHED, finishedAt },
+        { status: DeepCleaningStatus.FINISHED, finishedAt },
         manager,
       );
       const cells = await this.bossesService.getCurrentCells(
@@ -235,7 +246,7 @@ export class CleaningsService {
         finishedAt,
         id,
       );
-      const isEnough = records.length * 2 >= event.choreIds.length;
+      const isEnough = records.length * 2 >= deepCleaning.choreIds.length;
       const trophy = isEnough
         ? await this.grantTrophy(manager, user, finishedAt)
         : { result: TrophyResult.NOT_ENOUGH, reward: null };
@@ -244,9 +255,9 @@ export class CleaningsService {
         id,
         finishedAt,
         checkedCount: records.length,
-        totalCount: event.choreIds.length,
+        totalCount: deepCleaning.choreIds.length,
         boss: {
-          reducedCells: cells.reducedByCleaning,
+          reducedCells: cells.reducedByDeepCleaning,
           remainingCells: cells.remainingCells,
           totalCells: cells.totalCells,
           status: cells.status,
@@ -256,67 +267,73 @@ export class CleaningsService {
     });
   }
 
-  async cancelCleaning(id: number, userId: number): Promise<void> {
+  async cancelDeepCleaning(id: number, userId: number): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      const { event } = await this.getEventForUpdate(manager, id, userId);
+      const { deepCleaning } = await this.getDeepCleaningForUpdate(
+        manager,
+        id,
+        userId,
+      );
       if (
-        event.status !== CleaningStatus.SCHEDULED &&
-        event.status !== CleaningStatus.IN_PROGRESS
+        deepCleaning.status !== DeepCleaningStatus.SCHEDULED &&
+        deepCleaning.status !== DeepCleaningStatus.IN_PROGRESS
       ) {
-        throw new ConflictException(CLEANINGS_MESSAGE.ALREADY_CLOSED);
+        throw new ConflictException(DEEP_CLEANINGS_MESSAGE.ALREADY_CLOSED);
       }
 
       const records =
-        await this.choreRecordsService.findRecordsByCleaningEventId(
-          id,
-          manager,
-        );
+        await this.choreRecordsService.findRecordsByDeepCleaningId(id, manager);
       if (records.length > 0) {
-        throw new ConflictException(CLEANINGS_MESSAGE.ALREADY_CHECKED);
+        throw new ConflictException(DEEP_CLEANINGS_MESSAGE.ALREADY_CHECKED);
       }
 
-      await this.cleaningEventsRepository.updateById(
+      await this.deepCleaningsRepository.updateById(
         id,
-        { status: CleaningStatus.CANCELLED },
+        { status: DeepCleaningStatus.CANCELLED },
         manager,
       );
     });
   }
 
-  private async getEvent(
+  private async getDeepCleaning(
     id: number,
     userId: number,
     manager: EntityManager,
-  ): Promise<CleaningEventModel> {
-    const event = await this.cleaningEventsRepository.findByIdAndUserId(
+  ): Promise<DeepCleaningModel> {
+    const deepCleaning = await this.deepCleaningsRepository.findByIdAndUserId(
       id,
       userId,
       manager,
     );
-    if (!event) {
-      throw new NotFoundException(CLEANINGS_MESSAGE.CLEANING_NOT_FOUND);
+    if (!deepCleaning) {
+      throw new NotFoundException(
+        DEEP_CLEANINGS_MESSAGE.DEEP_CLEANING_NOT_FOUND,
+      );
     }
 
-    return event;
+    return deepCleaning;
   }
 
-  private async getEventForUpdate(
+  private async getDeepCleaningForUpdate(
     manager: EntityManager,
     id: number,
     userId: number,
-  ): Promise<{ user: UserModel; event: CleaningEventModel }> {
+  ): Promise<{ user: UserModel; deepCleaning: DeepCleaningModel }> {
     const user = await this.usersService.getUserForUpdate(manager, userId);
-    const event = await this.getEvent(id, userId, manager);
+    const deepCleaning = await this.getDeepCleaning(id, userId, manager);
 
-    return { user, event };
+    return { user, deepCleaning };
   }
 
-  private validateCheckable(event: CleaningEventModel, choreId: number): void {
-    if (!event.choreIds.includes(choreId)) {
-      throw new NotFoundException(CLEANINGS_MESSAGE.NOT_IN_CHECKLIST);
+  private validateCheckable(
+    deepCleaning: DeepCleaningModel,
+    choreId: number,
+  ): void {
+    if (!deepCleaning.choreIds.includes(choreId)) {
+      throw new NotFoundException(DEEP_CLEANINGS_MESSAGE.NOT_IN_CHECKLIST);
     }
-    if (event.status !== CleaningStatus.IN_PROGRESS) {
-      throw new ConflictException(CLEANINGS_MESSAGE.NOT_IN_PROGRESS);
+    if (deepCleaning.status !== DeepCleaningStatus.IN_PROGRESS) {
+      throw new ConflictException(DEEP_CLEANINGS_MESSAGE.NOT_IN_PROGRESS);
     }
   }
 
@@ -325,11 +342,11 @@ export class CleaningsService {
     manager: EntityManager,
     user: UserModel,
     finishedAt: Date,
-  ): Promise<CleaningTrophyResponseDto> {
+  ): Promise<DeepCleaningTrophyResponseDto> {
     const month = getLocalDate(finishedAt, user.timezone).slice(0, 7);
     const alreadyEarned = await this.rewardsService.findEarnedReward(
       user.id,
-      RewardKind.CLEANING_TROPHY,
+      RewardKind.DEEP_CLEANING_TROPHY,
       month,
       manager,
     );
@@ -337,7 +354,7 @@ export class CleaningsService {
       await this.rewardsService.grantReward(
         manager,
         user.id,
-        RewardKind.CLEANING_TROPHY,
+        RewardKind.DEEP_CLEANING_TROPHY,
         month,
         finishedAt,
       );
@@ -345,7 +362,7 @@ export class CleaningsService {
 
     const earned = await this.rewardsService.findEarnedReward(
       user.id,
-      RewardKind.CLEANING_TROPHY,
+      RewardKind.DEEP_CLEANING_TROPHY,
       month,
       manager,
     );
@@ -358,30 +375,30 @@ export class CleaningsService {
     };
   }
 
-  private async toCleaningResponse(
-    event: CleaningEventModel,
+  private async toDeepCleaningResponse(
+    deepCleaning: DeepCleaningModel,
     manager?: EntityManager,
-  ): Promise<GetCleaningResponseDto> {
+  ): Promise<GetDeepCleaningResponseDto> {
     const chores = await this.choresService.findChoresByIdsWithDeleted(
-      event.choreIds,
-      event.userId,
+      deepCleaning.choreIds,
+      deepCleaning.userId,
       manager,
     );
-    const records = await this.choreRecordsService.findRecordsByCleaningEventId(
-      event.id,
+    const records = await this.choreRecordsService.findRecordsByDeepCleaningId(
+      deepCleaning.id,
       manager,
     );
     const checkedIds = new Set(records.map((record) => record.userChoreId));
     const choreMap = new Map(chores.map((chore) => [chore.id, chore]));
 
     return {
-      id: event.id,
-      status: event.status,
-      scheduledAt: event.scheduledAt,
-      startedAt: event.startedAt,
+      id: deepCleaning.id,
+      status: deepCleaning.status,
+      scheduledAt: deepCleaning.scheduledAt,
+      startedAt: deepCleaning.startedAt,
       checkedCount: records.length,
-      totalCount: event.choreIds.length,
-      items: event.choreIds
+      totalCount: deepCleaning.choreIds.length,
+      items: deepCleaning.choreIds
         .map((choreId) => choreMap.get(choreId))
         .filter((chore) => chore !== undefined)
         .map((chore) => ({

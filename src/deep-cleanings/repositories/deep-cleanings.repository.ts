@@ -1,21 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, EntityManager, In, Repository } from 'typeorm';
-import { CleaningStatus } from '../const/cleaning-status.const';
-import { CleaningEventModel } from '../entities/cleaning-event.entity';
+import { DeepCleaningStatus } from '../const/deep-cleaning-status.const';
+import { DeepCleaningModel } from '../entities/deep-cleaning.entity';
 
 @Injectable()
-export class CleaningEventsRepository {
+export class DeepCleaningsRepository {
   constructor(
-    @InjectRepository(CleaningEventModel)
-    private readonly cleaningEventsRepository: Repository<CleaningEventModel>,
+    @InjectRepository(DeepCleaningModel)
+    private readonly deepCleaningsRepository: Repository<DeepCleaningModel>,
   ) {}
 
   async findByIdAndUserId(
     id: number,
     userId: number,
     manager?: EntityManager,
-  ): Promise<CleaningEventModel | null> {
+  ): Promise<DeepCleaningModel | null> {
     return this.repositoryOf(manager).findOne({ where: { id, userId } });
   }
 
@@ -23,17 +23,20 @@ export class CleaningEventsRepository {
   async findOpenByUserId(
     userId: number,
     manager?: EntityManager,
-  ): Promise<CleaningEventModel | null> {
+  ): Promise<DeepCleaningModel | null> {
     return this.repositoryOf(manager).findOne({
       where: {
         userId,
-        status: In([CleaningStatus.SCHEDULED, CleaningStatus.IN_PROGRESS]),
+        status: In([
+          DeepCleaningStatus.SCHEDULED,
+          DeepCleaningStatus.IN_PROGRESS,
+        ]),
       },
     });
   }
 
   async create(
-    values: DeepPartial<CleaningEventModel>,
+    values: DeepPartial<DeepCleaningModel>,
     manager: EntityManager,
   ): Promise<number> {
     const event = await this.repositoryOf(manager).save(values);
@@ -44,19 +47,16 @@ export class CleaningEventsRepository {
   async updateById(
     id: number,
     values: Partial<
-      Pick<CleaningEventModel, 'status' | 'startedAt' | 'finishedAt'>
+      Pick<DeepCleaningModel, 'status' | 'startedAt' | 'finishedAt'>
     >,
     manager: EntityManager,
   ): Promise<void> {
     await this.repositoryOf(manager).update({ id }, values);
   }
 
-  private repositoryOf(
-    manager?: EntityManager,
-  ): Repository<CleaningEventModel> {
+  private repositoryOf(manager?: EntityManager): Repository<DeepCleaningModel> {
     return (
-      manager?.getRepository(CleaningEventModel) ??
-      this.cleaningEventsRepository
+      manager?.getRepository(DeepCleaningModel) ?? this.deepCleaningsRepository
     );
   }
 }

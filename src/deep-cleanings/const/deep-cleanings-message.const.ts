@@ -1,5 +1,5 @@
-export const CLEANINGS_MESSAGE = {
-  CLEANING_NOT_FOUND: '대청소를 찾을 수 없습니다.',
+export const DEEP_CLEANINGS_MESSAGE = {
+  DEEP_CLEANING_NOT_FOUND: '대청소를 찾을 수 없습니다.',
   CHORE_NOT_FOUND: '집안일을 찾을 수 없습니다.',
   NOT_IN_CHECKLIST: '체크리스트에 없는 집안일입니다.',
   ALREADY_OPEN: '이미 예약했거나 진행 중인 대청소가 있습니다.',

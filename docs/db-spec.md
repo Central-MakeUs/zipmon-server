@@ -19,7 +19,7 @@
 | C. 내 방과 집안일 | user_sections | 사용자가 가진 섹션 |
 | C. 내 방과 집안일 | user_chores | 사용자의 집안일, 주기, 다음 등장일 |
 | C. 내 방과 집안일 | chore_records | 처치 기록 |
-| D. 혼자 대청소 | cleaning_events | 대청소 1회와 체크리스트 |
+| D. 혼자 대청소 | deep_cleanings | 대청소 1회와 체크리스트 |
 | E. 큰 몬스터와 보상 | weekly_bosses | 이번 주 큰 몬스터 |
 | E. 큰 몬스터와 보상 | reward_items | 기념품 종류 |
 | E. 큰 몬스터와 보상 | user_rewards | 선반에 놓인 기념품 |
@@ -317,8 +317,8 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 | id | BIGINT | PK |  |
 | user_id | BIGINT | NOT NULL, FK users | 기간별 조회(날짜별 기록, 이번 주 카드)를 JOIN 없이 하려고 둔다 |
 | user_chore_id | BIGINT | NOT NULL, FK user_chores | 처치한 집안일 |
-| source | VARCHAR(12) | NOT NULL | timer / already_done / cleaning |
-| cleaning_event_id | BIGINT | NULL, FK cleaning_events, UNIQUE(cleaning_event_id, user_chore_id) | source가 cleaning일 때 어느 대청소였는지. 행이 있으면 그 대청소에서 체크한 것이다 |
+| source | VARCHAR(20) | NOT NULL | timer / already_done / deep_cleaning |
+| deep_cleaning_id | BIGINT | NULL, FK deep_cleanings, UNIQUE(deep_cleaning_id, user_chore_id) | source가 deep_cleaning일 때 어느 대청소였는지. 행이 있으면 그 대청소에서 체크한 것이다 |
 | done_at | TIMESTAMP | NOT NULL | 처치 시각. 서버가 요청을 받은 시각이다. 다음 등장일과 기간별 조회의 기준 |
 | duration_sec | INT | NULL | 걸린 시간. timer만 값이 있고, S-5에서 고치면 고친 값이 들어간다 |
 | prev_next_appear_on | DATE | NULL | 처치 직전의 다음 등장일. 되돌리기와 지난 기록의 다음 등장일(M-2)에 쓴다 |
@@ -350,7 +350,7 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 
 혼자 하는 대청소(D-1, D-2, D-2b, D-2c, D-2d, D-7b)는 1개 테이블이다. 친구를 부르지 않으므로 참여자, QR, 맡은 사람 컬럼이 없다. 1차는 종류를 고르지 않고 섹션만 고른다. 체크리스트는 고른 섹션의 내 집안일(고른 기본 집안일 + 직접 추가한 집안일)로 만들기 때문에 항목 테이블도, 체크리스트용 마스터 테이블도 두지 않는다.
 
-### cleaning_events
+### deep_cleanings
 
 대청소 한 번이 한 행이다. 체크리스트에서 "대청소 시작"을 누르거나 시작 시각을 정해 두면 생긴다. 예약(scheduled)과 진행 중(in_progress)을 합쳐 사용자마다 하나만 있을 수 있다. 예약한 시각이 지나도 저절로 시작하거나 취소하지 않는다.
 
@@ -383,7 +383,7 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 | --- | --- |
 | 이름, 예상 시간 | user_chores의 name, base_minutes |
 | 섹션 묶음 | user_chores.zone_code → zones.section_code |
-| 체크 여부 | chore_records에 이 대청소(cleaning_event_id)와 그 집안일(user_chore_id)의 행이 있으면 체크된 것 |
+| 체크 여부 | chore_records에 이 대청소(deep_cleaning_id)와 그 집안일(user_chore_id)의 행이 있으면 체크된 것 |
 
 배열 안의 id는 FK로 막을 수 없으므로, 체크리스트를 만들 때 서버가 그 사용자의 삭제되지 않은 집안일인지 확인한다. 도중에 집안일을 삭제해도 user_chores 행은 남아 있어서 이름을 그대로 보여 줄 수 있다.
 
@@ -393,9 +393,9 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 
 | 동작 | 처리 |
 | --- | --- |
-| 체크 | chore_records에 source = cleaning으로 한 행을 만들고 다음 등장일을 다시 계산한다 |
+| 체크 | chore_records에 source = deep_cleaning으로 한 행을 만들고 다음 등장일을 다시 계산한다 |
 | 체크 취소 | 그 chore_records 행을 지우고 되돌리기와 같은 방법으로 돌린다 |
-| 이미 체크한 항목을 또 체크 | chore_records의 UNIQUE(cleaning_event_id, user_chore_id)가 막는다. 기록을 더 만들지 않는다 |
+| 이미 체크한 항목을 또 체크 | chore_records의 UNIQUE(deep_cleaning_id, user_chore_id)가 막는다. 기록을 더 만들지 않는다 |
 
 항목별로 시간을 재지 않으므로 chore_records.duration_sec은 NULL이고, 다음 예상 시간 계산에 쓰지 않는다. 대청소가 끝나면(finished) 체크를 취소할 수 없다.
 
@@ -458,8 +458,8 @@ expired는 다음 주 큰 몬스터를 만들 때 지난주 것이 active로 남
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
-| code | VARCHAR(30) | PK | small_trophy / cleaning_trophy |
-| kind | VARCHAR(20) | NOT NULL | weekly_trophy(큰 몬스터) / cleaning_trophy(혼자 대청소) |
+| code | VARCHAR(30) | PK | small_trophy / deep_cleaning_trophy |
+| kind | VARCHAR(20) | NOT NULL | weekly_trophy(큰 몬스터) / deep_cleaning_trophy(혼자 대청소) |
 | name | VARCHAR(30) | NOT NULL | 작은 트로피, 대청소 트로피 |
 
 ### user_rewards
@@ -550,12 +550,12 @@ daily의 문구에는 몬스터 하나와 그 집안일 이름을 넣는다. 첫
 | C | user_chores | next_appear_on을 NOT NULL로, cycle_days에 1~90 제약 | 모든 집안일에 등장일이 있다. 주기 범위 확정 |
 | C | chore_records | before_photo_key, after_photo_key 삭제 | 처치 전 사진 찍기(S-1)를 1차에서 뺐다 |
 | C | chore_records | created_at 삭제 | 오프라인 처치가 없어 done_at과 항상 같다 |
-| C | chore_records | UNIQUE(cleaning_event_id, user_chore_id) 추가 | 대청소의 체크 여부를 이 테이블로 보고, 두 번 기록되지 않게 한다 |
+| C | chore_records | UNIQUE(deep_cleaning_id, user_chore_id) 추가 | 대청소의 체크 여부를 이 테이블로 보고, 두 번 기록되지 않게 한다 |
 | C | 상태 계산 | 몬스터의 단위가 집안일 → 구역 | 구역마다 몬스터 1마리 |
 | C | 예상 시간 | 기록 2건일 때의 규칙 추가 | 1차 문서에는 0건, 1건, 3건만 있었다 |
-| D | cleaning_events | type 삭제 | 종류 선택(짐 싸기·짐 풀기·계절 정리)은 2차로 미뤘다. 돌아오면 그때 컬럼을 더한다 |
-| D | cleaning_events | scheduled_at을 NULL 허용으로, status의 기본값 삭제 | 기본이 "지금 시작"이다 |
-| D | cleaning_events | chore_ids(BIGINT[]) 추가 | 모든 항목이 내 집안일이라 id만 있으면 된다 |
+| D | deep_cleanings | type 삭제 | 종류 선택(짐 싸기·짐 풀기·계절 정리)은 2차로 미뤘다. 돌아오면 그때 컬럼을 더한다 |
+| D | deep_cleanings | scheduled_at을 NULL 허용으로, status의 기본값 삭제 | 기본이 "지금 시작"이다 |
+| D | deep_cleanings | chore_ids(BIGINT[]) 추가 | 모든 항목이 내 집안일이라 id만 있으면 된다 |
 | D | cleaning_event_items | 테이블 삭제 | 이름·시간·섹션은 user_chores에, 체크 여부는 chore_records에 이미 있다 |
 | D | checklist_templates | 테이블 삭제 | 체크리스트를 내 집안일로 만들어 기본 체크리스트가 필요 없다 |
 | E | weekly_bosses | total_cells는 10 고정. 만드는 때와 expired로 바꾸는 때를 정리 | 체력을 사용자마다 맞추지 않는다. 일요일 밤에 따로 도는 작업이 필요 없다 |
@@ -576,8 +576,8 @@ daily의 문구에는 몬스터 하나와 그 집안일 이름을 넣는다. 첫
 | --- | --- | --- |
 | A | users | last_picked_on 추가 |
 | A | users | terms_agreed_at 추가 (`AddTermsAgreedAt`) |
-| E | reward_items | 빗자루(shiny_broom)를 대청소 트로피(cleaning_trophy)로 교체 (`ReplaceBroomWithCleaningTrophy`) |
+| E | reward_items | 빗자루(shiny_broom)를 대청소 트로피(deep_cleaning_trophy)로 교체 (`ReplaceBroomWithCleaningTrophy`, `RenameDeepCleanings`) |
 | A~F | user_id FK 8개 | ON DELETE CASCADE. refresh_tokens에는 이미 있다 |
 | C | user_chores | UNIQUE(user_id, template_id) WHERE deleted_at IS NULL 추가 |
 | C | chore_records | request_id와 UNIQUE(user_id, request_id) 추가 |
-| D | cleaning_events | 부분 유니크를 예약까지 넓힘. "깨끗한 공간 7일"은 삭제 |
+| D | deep_cleanings | 부분 유니크를 예약까지 넓힘. "깨끗한 공간 7일"은 삭제 |

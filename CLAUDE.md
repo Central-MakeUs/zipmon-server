@@ -36,10 +36,10 @@ API 37개와 알림 크론을 모두 만들었다. 요청·응답은 `docs/api/`
 | `notifications` | 푸시 기기·보낸 알림 기록 | `UserDeviceModel`(user_devices), `PushLogModel`(push_logs) |
 | `sections` | 섹션·구역·가구 마스터, 사용자가 가진 섹션 | `SectionModel`(sections), `MonsterTypeModel`(monster_types), `ZoneModel`(zones), `FurnitureModel`(furniture), `UserSectionModel`(user_sections) |
 | `chores` | 기본 집안일, 내 집안일, 처치 기록 | `ChoreTemplateModel`(chore_templates), `UserChoreModel`(user_chores), `ChoreRecordModel`(chore_records) |
-| `cleanings` | 혼자 대청소 | `CleaningEventModel`(cleaning_events) |
+| `deep-cleanings` | 혼자 대청소 | `DeepCleaningModel`(deep_cleanings) |
 | `bosses` | 이번 주 큰 몬스터 | `WeeklyBossModel`(weekly_bosses) |
 | `rewards` | 기념품 | `RewardItemModel`(reward_items), `UserRewardModel`(user_rewards) |
-| `records` | 처치 기록·되돌리기. 기록, 다음 등장일, 큰 몬스터 칸, 기념품을 한 트랜잭션으로 묶는다. `cleanings`의 체크도 이것을 쓴다 (`ChoreRecordModel`은 `chores`에 둔다) | — |
+| `records` | 처치 기록·되돌리기. 기록, 다음 등장일, 큰 몬스터 칸, 기념품을 한 트랜잭션으로 묶는다. `deep-cleanings`의 체크도 이것을 쓴다 (`ChoreRecordModel`은 `chores`에 둔다) | — |
 | `reminders` | 저녁·일요일 알림 크론. 대상자와 문구를 정하고 발송은 `notifications`(FCM)에 맡긴다 | — |
 | `auth-token` | 액세스 토큰 발급·검증과 `AccessTokenGuard`·`@UserId()`. 다른 도메인 모듈을 import 하지 않는다 | — |
 | `common` | 봉투·예외 필터·파이프·설정 | `BaseModel` |
@@ -51,7 +51,7 @@ API 37개와 알림 크론을 모두 만들었다. 요청·응답은 `docs/api/`
 - 모듈 import 방향(위가 아래를 import 한다. 아래가 위를 import 하면 순환이다):
 
   ```
-  상위   cleanings · reminders
+  상위   deep-cleanings · reminders
          records
          bosses
          chores · rewards
@@ -61,7 +61,7 @@ API 37개와 알림 크론을 모두 만들었다. 요청·응답은 `docs/api/`
   기반   auth-token
   ```
 
-  엔티티 파일끼리의 import(`ChoreRecordModel` → `CleaningEventModel`)는 모듈 import 가 아니라서 이 방향과 무관하다.
+  엔티티 파일끼리의 import(`ChoreRecordModel` → `DeepCleaningModel`)는 모듈 import 가 아니라서 이 방향과 무관하다.
 - 한 사용자의 집안일·기록·대청소·큰 몬스터를 바꾸는 트랜잭션은 `UsersService.getUserForUpdate`로 사용자 행을 잠그고 시작한다. 칸 수와 오늘 몫을 여러 행에서 세기 때문이다.
 - 삭제한 집안일의 이름도 기록에 나와야 하므로, `user_chores`를 조인하는 기록 조회는 `withDeleted`를 쓴다.
 - 경로와 모듈이 다른 핸들러가 셋 있다. `GET /users/me/room`은 `chores`, `POST /chores/{id}/records`는 `records`, `DELETE /users/me`는 애플 토큰을 폐기해야 해서 `auth`에 둔다.

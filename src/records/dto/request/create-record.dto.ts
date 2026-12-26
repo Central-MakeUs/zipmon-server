@@ -4,7 +4,7 @@ import { ChoreRecordSource } from 'src/chores/const/chore-record-source.const';
 import { PG_INT_MAX } from 'src/common/const/pg-int.const';
 import { RECORDS_MESSAGE } from '../../const/records-message.const';
 
-/** `cleaning` 은 대청소 체크로만 남긴다. */
+/** `deep_cleaning` 은 대청소 체크로만 남긴다. */
 const REQUEST_SOURCES = [
   ChoreRecordSource.TIMER,
   ChoreRecordSource.ALREADY_DONE,

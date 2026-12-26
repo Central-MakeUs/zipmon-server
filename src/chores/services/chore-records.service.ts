@@ -40,12 +40,12 @@ export class ChoreRecordsService {
     );
   }
 
-  async findRecordsByCleaningEventId(
-    cleaningEventId: number,
+  async findRecordsByDeepCleaningId(
+    deepCleaningId: number,
     manager?: EntityManager,
   ): Promise<ChoreRecordModel[]> {
-    return this.choreRecordsRepository.findByCleaningEventId(
-      cleaningEventId,
+    return this.choreRecordsRepository.findByDeepCleaningId(
+      deepCleaningId,
       manager,
     );
   }

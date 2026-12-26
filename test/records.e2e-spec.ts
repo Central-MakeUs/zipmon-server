@@ -4,7 +4,7 @@ import { DataSource } from 'typeorm';
 import { createE2eApp } from './create-e2e-app';
 import { E2eUser, setNow } from './e2e-user';
 
-describe('records · bosses · cleanings (e2e)', () => {
+describe('records · bosses · deep-cleanings (e2e)', () => {
   let app: INestApplication<App>;
   let dataSource: DataSource;
   let user: E2eUser;
@@ -97,7 +97,7 @@ describe('records · bosses · cleanings (e2e)', () => {
       [{ source: 'timer' }],
       [{ source: 'timer', durationSec: 0 }],
       [{ source: 'already_done', durationSec: 10 }],
-      [{ source: 'cleaning' }],
+      [{ source: 'deep_cleaning' }],
       [{ source: 'already_done', requestId: 'abc' }],
     ])('%j 는 400 이다', async (body) => {
       const idOf = await user.select(31);
@@ -355,8 +355,10 @@ describe('records · bosses · cleanings (e2e)', () => {
       }
       setNow('2026-12-23T00:00:00Z');
       const choreIds = [idOf(31), idOf(32)];
-      const cleaning = await user.call('post', '/cleanings', { choreIds });
-      const path = `/cleanings/${cleaning.data.id}/checks`;
+      const deepCleaning = await user.call('post', '/deep-cleanings', {
+        choreIds,
+      });
+      const path = `/deep-cleanings/${deepCleaning.data.id}/checks`;
       await user.call('put', `${path}/${idOf(31)}`);
       const checked = await user.call('put', `${path}/${idOf(32)}`);
       expect(checked.data.record.boss.isDefeatedNow).toBe(true);
@@ -463,7 +465,7 @@ describe('records · bosses · cleanings (e2e)', () => {
 
   describe('대청소', () => {
     const start = async (...choreIds: number[]) => {
-      const { data } = await user.call('post', '/cleanings', { choreIds });
+      const { data } = await user.call('post', '/deep-cleanings', { choreIds });
 
       return data.id as number;
     };
@@ -471,10 +473,10 @@ describe('records · bosses · cleanings (e2e)', () => {
     it('예약하고, 시작하고, 체크하고, 끝내면 트로피를 받는다', async () => {
       const idOf = await user.select(31, 32, 33, 34);
       const choreIds = [idOf(33), idOf(31), idOf(32), idOf(34)];
-      const none = await user.call('get', '/cleanings/current');
+      const none = await user.call('get', '/deep-cleanings/current');
       expect(none).toEqual({ status: 200, data: null });
 
-      const created = await user.call('post', '/cleanings', {
+      const created = await user.call('post', '/deep-cleanings', {
         choreIds,
         scheduledAt: '2026-12-22T10:00:00+09:00',
       });
@@ -492,7 +494,7 @@ describe('records · bosses · cleanings (e2e)', () => {
         (created.data.items as { choreId: number }[]).map((i) => i.choreId),
       ).toEqual(choreIds);
 
-      const path = `/cleanings/${created.data.id}`;
+      const path = `/deep-cleanings/${created.data.id}`;
       const started = await user.call('post', `${path}/start`);
       expect(started).toMatchObject({
         status: 200,
@@ -538,7 +540,7 @@ describe('records · bosses · cleanings (e2e)', () => {
           },
           trophy: {
             result: 'earned',
-            reward: { code: 'cleaning_trophy', name: '대청소 트로피' },
+            reward: { code: 'deep_cleaning_trophy', name: '대청소 트로피' },
           },
         },
       });
@@ -548,8 +550,11 @@ describe('records · bosses · cleanings (e2e)', () => {
       const idOf = await user.select(31, 32, 33);
       const run = async (...choreIds: number[]) => {
         const id = await start(...choreIds);
-        await user.call('put', `/cleanings/${id}/checks/${choreIds[0]}`);
-        const { data } = await user.call('post', `/cleanings/${id}/finish`);
+        await user.call('put', `/deep-cleanings/${id}/checks/${choreIds[0]}`);
+        const { data } = await user.call(
+          'post',
+          `/deep-cleanings/${id}/finish`,
+        );
 
         return data.trophy.result as string;
       };
@@ -574,10 +579,10 @@ describe('records · bosses · cleanings (e2e)', () => {
       const idOf = await user.select(31, 32);
       for (let i = 0; i < 3; i += 1) await finish(idOf(31));
       const id = await start(idOf(31), idOf(32));
-      await user.call('put', `/cleanings/${id}/checks/${idOf(31)}`);
-      await user.call('put', `/cleanings/${id}/checks/${idOf(32)}`);
+      await user.call('put', `/deep-cleanings/${id}/checks/${idOf(31)}`);
+      await user.call('put', `/deep-cleanings/${id}/checks/${idOf(32)}`);
 
-      const { data } = await user.call('post', `/cleanings/${id}/finish`);
+      const { data } = await user.call('post', `/deep-cleanings/${id}/finish`);
 
       expect(data.boss).toMatchObject({ reducedCells: 1, remainingCells: 6 });
     });
@@ -587,7 +592,7 @@ describe('records · bosses · cleanings (e2e)', () => {
       const id = await start(idOf(31));
       const { data } = await user.call(
         'put',
-        `/cleanings/${id}/checks/${idOf(31)}`,
+        `/deep-cleanings/${id}/checks/${idOf(31)}`,
       );
 
       const undo = await user.call(
@@ -599,7 +604,7 @@ describe('records · bosses · cleanings (e2e)', () => {
       await finish(idOf(31));
       const uncheck = await user.call(
         'delete',
-        `/cleanings/${id}/checks/${idOf(31)}`,
+        `/deep-cleanings/${id}/checks/${idOf(31)}`,
       );
       expect(uncheck.status).toBe(409);
     });
@@ -609,10 +614,10 @@ describe('records · bosses · cleanings (e2e)', () => {
       const id = await start(idOf(31));
       await user.call('delete', `/chores/${idOf(31)}`);
 
-      const current = await user.call('get', '/cleanings/current');
+      const current = await user.call('get', '/deep-cleanings/current');
       const checked = await user.call(
         'put',
-        `/cleanings/${id}/checks/${idOf(31)}`,
+        `/deep-cleanings/${id}/checks/${idOf(31)}`,
       );
 
       expect(current.data.items).toMatchObject([{ name: '변기 청소' }]);
@@ -625,7 +630,8 @@ describe('records · bosses · cleanings (e2e)', () => {
     it('동시에 만들면 하나만 생기고, 잘못된 요청은 막는다', async () => {
       const idOf = await user.select(31, 32);
       const other = await E2eUser.create(app, 'other');
-      const create = (body: object) => user.call('post', '/cleanings', body);
+      const create = (body: object) =>
+        user.call('post', '/deep-cleanings', body);
       const choreIds = [idOf(31)];
 
       const statuses = await Promise.all([
@@ -635,7 +641,7 @@ describe('records · bosses · cleanings (e2e)', () => {
         create({ choreIds, scheduledAt: '2026-12-26T00:00:00' }),
         create({ choreIds, scheduledAt: '2026-13-45T00:00:00Z' }),
         create({ choreIds: [999] }),
-        other.call('post', '/cleanings', { choreIds }),
+        other.call('post', '/deep-cleanings', { choreIds }),
       ]);
       expect(statuses.map(({ status }) => status)).toEqual([
         400, 400, 400, 400, 400, 404, 404,
@@ -648,16 +654,16 @@ describe('records · bosses · cleanings (e2e)', () => {
         201, 409, 409, 409,
       ]);
       const { id } = created.find(({ status }) => status === 201)!.data;
-      const stolen = await other.call('post', `/cleanings/${id}/finish`);
+      const stolen = await other.call('post', `/deep-cleanings/${id}/finish`);
       expect(stolen.status).toBe(404);
       const notListed = await user.call(
         'put',
-        `/cleanings/${id}/checks/${idOf(32)}`,
+        `/deep-cleanings/${id}/checks/${idOf(32)}`,
       );
       expect(notListed.status).toBe(404);
     });
 
-    /** cleanings.md 의 "상태에 따라 할 수 있는 일" 표. 순서는 시작, 체크, 체크 취소, 끝내기, 그만두기. */
+    /** deep-cleanings.md 의 "상태에 따라 할 수 있는 일" 표. 순서는 시작, 체크, 체크 취소, 끝내기, 그만두기. */
     it.each([
       ['scheduled', [200, 409, 409, 409, 200]],
       ['in_progress', [409, 200, 200, 409, 200]],
@@ -676,13 +682,16 @@ describe('records · bosses · cleanings (e2e)', () => {
       const statuses: number[] = [];
       for (const [method, path] of actions) {
         await dataSource.query('DELETE FROM chore_records');
-        await dataSource.query('DELETE FROM cleaning_events');
+        await dataSource.query('DELETE FROM deep_cleanings');
         const [{ id }] = await dataSource.query<{ id: number }[]>(
-          `INSERT INTO cleaning_events (user_id, status, chore_ids)
+          `INSERT INTO deep_cleanings (user_id, status, chore_ids)
            VALUES ($1, $2, $3) RETURNING id`,
           [user.id, status, [idOf(31)]],
         );
-        const response = await user.call(method, `/cleanings/${id}${path}`);
+        const response = await user.call(
+          method,
+          `/deep-cleanings/${id}${path}`,
+        );
         statuses.push(response.status);
       }
 

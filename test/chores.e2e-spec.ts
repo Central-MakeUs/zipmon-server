@@ -426,10 +426,14 @@ describe('chores (e2e)', () => {
 
     it('대청소에서 널기를 체크하고 취소해도 똑같다', async () => {
       const idOf = await user.select(HANG);
-      const { data: cleaning } = await user.call('post', '/cleanings', {
-        choreIds: [idOf(HANG)],
-      });
-      const path = `/cleanings/${cleaning.id}/checks/${idOf(HANG)}`;
+      const { data: deepCleaning } = await user.call(
+        'post',
+        '/deep-cleanings',
+        {
+          choreIds: [idOf(HANG)],
+        },
+      );
+      const path = `/deep-cleanings/${deepCleaning.id}/checks/${idOf(HANG)}`;
 
       await user.call('put', path);
       expect((await getChore(idOf(FOLD))).nextAppearOn).toBe('2026-12-24');

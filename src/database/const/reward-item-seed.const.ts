@@ -8,8 +8,8 @@ export const REWARD_ITEM_SEEDS: RewardItemModel[] = [
     name: '작은 트로피',
   },
   {
-    code: 'cleaning_trophy',
-    kind: RewardKind.CLEANING_TROPHY,
+    code: 'deep_cleaning_trophy',
+    kind: RewardKind.DEEP_CLEANING_TROPHY,
     name: '대청소 트로피',
   },
 ];

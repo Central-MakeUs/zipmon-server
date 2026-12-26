@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { CleaningStatus } from '../../const/cleaning-status.const';
+import { DeepCleaningStatus } from '../../const/deep-cleaning-status.const';
 
-export class CleaningItemResponseDto {
+export class DeepCleaningItemResponseDto {
   @ApiProperty({ example: 31 })
   choreId: number;
 
@@ -18,12 +18,12 @@ export class CleaningItemResponseDto {
   isChecked: boolean;
 }
 
-export class GetCleaningResponseDto {
+export class GetDeepCleaningResponseDto {
   @ApiProperty({ example: 8 })
   id: number;
 
-  @ApiProperty({ enum: CleaningStatus })
-  status: CleaningStatus;
+  @ApiProperty({ enum: DeepCleaningStatus })
+  status: DeepCleaningStatus;
 
   @ApiProperty({ type: Date, nullable: true })
   scheduledAt: Date | null;
@@ -37,6 +37,6 @@ export class GetCleaningResponseDto {
   @ApiProperty({ example: 3 })
   totalCount: number;
 
-  @ApiProperty({ type: [CleaningItemResponseDto] })
-  items: CleaningItemResponseDto[];
+  @ApiProperty({ type: [DeepCleaningItemResponseDto] })
+  items: DeepCleaningItemResponseDto[];
 }

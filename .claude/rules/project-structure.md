@@ -1,7 +1,7 @@
 # Project Structure Guide (도메인별 모듈 + 레이어드 아키텍처)
 
 > **zip-mon 에서 다른 점** — 이 문서는 spincell-server 의 규칙을 그대로 가져왔다. 규칙은 그대로 따르고, 예시만 바꿔 읽는다.
-> - 예시의 도메인(`clusters`·`venues`·`reports` 등)은 spincell 것이다. zip-mon 의 도메인은 `users`·`auth`·`notifications`·`sections`·`chores`·`cleanings`·`bosses`·`rewards`다(`CLAUDE.md` 2절).
+> - 예시의 도메인(`clusters`·`venues`·`reports` 등)은 spincell 것이다. zip-mon 의 도메인은 `users`·`auth`·`notifications`·`sections`·`chores`·`deep-cleanings`·`bosses`·`rewards`다(`CLAUDE.md` 2절).
 > - 7절의 "iOS 코드에서 확인"은 zip-mon 에서는 웹 클라이언트 코드다.
 
 이 저장소는 **도메인마다 NestJS 모듈 하나**를 두고, 모듈 안을 **레이어드 아키텍처(controller → service → repository)** 로 나눕니다.

@@ -18,7 +18,7 @@
 | 5. 홈 | 2 | user_chores, chore_records, user_sections | H-1 ~ H-4, R-1 |
 | 6. 집안일 | 9 | user_chores | O-4, M-1, M-3 ~ M-5, S-7, S-8 |
 | 7. 처치 기록 | 3 | chore_records, weekly_bosses, user_rewards | S-2 ~ S-5, H-1j, M-2 |
-| 8. 대청소 | 7 | cleaning_events, chore_records | D-1 ~ D-7b |
+| 8. 대청소 | 7 | deep_cleanings, chore_records | D-1 ~ D-7b |
 | 9. 큰 몬스터·보상 | 4 | weekly_bosses, chore_records, user_rewards | W-1 ~ W-5, R-2, R-3 |
 
 화면 전용 API가 따로 없는 화면이 많다. 시간 칩(H-2c ~ H-2f), 오늘 할 일 목록(H-3), 몬스터 줌인(H-4)은 오늘의 집안일(GET /chores/today) 응답으로, 대청소 공간 고르기(D-1·D-2)는 집안일 목록(GET /chores) 응답으로 앱이 그린다.
@@ -96,7 +96,7 @@ DELETE /users/me는 경로만 유저 아래이고 코드는 auth 모듈에 둔�
 | 섹션 탭(가진 섹션), 화분 | GET /users/me/room (아래) |
 | 방의 몬스터, 섹션별 오늘 상태, 오늘 할 일 | GET /chores/today (아래) |
 | 제목 아래 큰 몬스터 띠 | GET /bosses/current (9번) |
-| 진행 중인 대청소 | GET /cleanings/current (8번) |
+| 진행 중인 대청소 | GET /deep-cleanings/current (8번) |
 
 | 메서드 | 경로 | 설명 | 화면 |
 | --- | --- | --- | --- |
@@ -171,13 +171,13 @@ GET /chores/today와 GET /bosses/current는 처음 부를 때 DB에 쓰지만 �
 
 | 메서드 | 경로 | 설명 | 화면 |
 | --- | --- | --- | --- |
-| POST | /cleanings | 대청소를 만든다. 체크를 켜 둔 집안일의 id 목록을 보낸다. 시작 시각을 주면 예약, 없으면 바로 시작. 예약했거나 진행 중인 대청소가 있으면 409 | D-2 |
-| GET | /cleanings/current | 진행 중이거나 예약된 대청소와 체크 상태. 앱을 다시 켰을 때 이어서 하는 데 쓴다 | D-2b |
-| POST | /cleanings/{id}/start | 예약한 대청소를 시작한다. 시각이 지나도 저절로 시작하거나 취소하지 않고 이 요청을 기다린다 | D-2b |
-| PUT | /cleanings/{id}/checks/{choreId} | 항목을 체크한다. 그 집안일을 끝낸 것으로 바로 기록한다 | D-2b |
-| DELETE | /cleanings/{id}/checks/{choreId} | 체크를 취소한다. 그 기록을 지운다 | D-2b |
-| POST | /cleanings/{id}/finish | 끝낸다. 응답에 한 수와 전체 수, 큰 몬스터 칸, 대청소 트로피(받음/이번 달 이미 받음)을 담는다. 체크가 하나도 없으면 409 | D-2c, D-7b |
-| DELETE | /cleanings/{id} | 하나도 안 하고 그만두거나 예약을 취소한다. 체크가 있으면 409 | D-2d |
+| POST | /deep-cleanings | 대청소를 만든다. 체크를 켜 둔 집안일의 id 목록을 보낸다. 시작 시각을 주면 예약, 없으면 바로 시작. 예약했거나 진행 중인 대청소가 있으면 409 | D-2 |
+| GET | /deep-cleanings/current | 진행 중이거나 예약된 대청소와 체크 상태. 앱을 다시 켰을 때 이어서 하는 데 쓴다 | D-2b |
+| POST | /deep-cleanings/{id}/start | 예약한 대청소를 시작한다. 시각이 지나도 저절로 시작하거나 취소하지 않고 이 요청을 기다린다 | D-2b |
+| PUT | /deep-cleanings/{id}/checks/{choreId} | 항목을 체크한다. 그 집안일을 끝낸 것으로 바로 기록한다 | D-2b |
+| DELETE | /deep-cleanings/{id}/checks/{choreId} | 체크를 취소한다. 그 기록을 지운다 | D-2b |
+| POST | /deep-cleanings/{id}/finish | 끝낸다. 응답에 한 수와 전체 수, 큰 몬스터 칸, 대청소 트로피(받음/이번 달 이미 받음)을 담는다. 체크가 하나도 없으면 409 | D-2c, D-7b |
+| DELETE | /deep-cleanings/{id} | 하나도 안 하고 그만두거나 예약을 취소한다. 체크가 있으면 409 | D-2d |
 
 ## 9. 큰 몬스터·보상
 

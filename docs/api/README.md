@@ -12,7 +12,7 @@ API 37개의 요청과 응답을 모듈별로 적었다. 무엇을 만들지는 
 | [sections](sections.md) | 1 | 섹션·구역·가구 |
 | [chores](chores.md) | 12 | 기본 집안일, 내 방, 오늘의 집안일, 내 집안일 |
 | [records](records.md) | 3 | 처치 기록, 되돌리기, 달력 |
-| [cleanings](cleanings.md) | 7 | 대청소 |
+| [deep-cleanings](deep-cleanings.md) | 7 | 대청소 |
 | [bosses](bosses.md) | 3 | 큰 몬스터, 한 주 요약 |
 | [rewards](rewards.md) | 2 | 기념품 |
 
@@ -76,7 +76,7 @@ API 37개의 요청과 응답을 모듈별로 적었다. 무엇을 만들지는 
 | `overdueDays` | `overdue`일 때 밀린 날 수. 그 외에는 0 |
 | `estimatedMinutes` | 예상 시간. 초를 분으로 올림하고 최소 1 (제안) |
 | `estimateBasis` | `base` 기본 시간(기록 0건) / `last` 지난 기록(1건) / `average` 최근 평균(2~3건) |
-| `source` (기록) | `timer` / `already_done` / `cleaning` |
+| `source` (기록) | `timer` / `already_done` / `deep_cleaning` |
 
 ## 정한 것 (2026-12-23)
 

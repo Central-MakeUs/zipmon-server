@@ -4,7 +4,7 @@ import { BossCellsResponseDto } from 'src/bosses/dto/response/boss-cells-respons
 import { RewardSummaryResponseDto } from 'src/rewards/dto/response/reward-summary-response.dto';
 import { TrophyResult } from '../../const/trophy-result.const';
 
-export class CleaningBossResponseDto extends BossCellsResponseDto {
+export class DeepCleaningBossResponseDto extends BossCellsResponseDto {
   @ApiProperty({ example: 2, description: '이 대청소가 줄인 칸' })
   reducedCells: number;
 
@@ -12,7 +12,7 @@ export class CleaningBossResponseDto extends BossCellsResponseDto {
   status: BossStatus;
 }
 
-export class CleaningTrophyResponseDto {
+export class DeepCleaningTrophyResponseDto {
   @ApiProperty({ enum: TrophyResult })
   result: TrophyResult;
 
@@ -20,7 +20,7 @@ export class CleaningTrophyResponseDto {
   reward: RewardSummaryResponseDto | null;
 }
 
-export class FinishCleaningResponseDto {
+export class FinishDeepCleaningResponseDto {
   @ApiProperty({ example: 8 })
   id: number;
 
@@ -33,9 +33,9 @@ export class FinishCleaningResponseDto {
   @ApiProperty({ example: 3 })
   totalCount: number;
 
-  @ApiProperty({ type: CleaningBossResponseDto })
-  boss: CleaningBossResponseDto;
+  @ApiProperty({ type: DeepCleaningBossResponseDto })
+  boss: DeepCleaningBossResponseDto;
 
-  @ApiProperty({ type: CleaningTrophyResponseDto })
-  trophy: CleaningTrophyResponseDto;
+  @ApiProperty({ type: DeepCleaningTrophyResponseDto })
+  trophy: DeepCleaningTrophyResponseDto;
 }

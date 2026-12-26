@@ -1,16 +1,16 @@
-# cleanings: 대청소
+# deep-cleanings: 대청소
 
-테이블: `cleaning_events`, `chore_records`, `user_rewards`
+테이블: `deep_cleanings`, `chore_records`, `user_rewards`
 
 | 메서드 | 경로 | 요청 DTO | 응답 DTO |
 | --- | --- | --- | --- |
-| POST | `/cleanings` | `CreateCleaningDto` | `GetCleaningResponseDto` |
-| GET | `/cleanings/current` | 없음 | `GetCleaningResponseDto` 또는 `null` |
-| POST | `/cleanings/{id}/start` | 없음 | `GetCleaningResponseDto` |
-| PUT | `/cleanings/{id}/checks/{choreId}` | 없음 | `CheckCleaningChoreResponseDto` |
-| DELETE | `/cleanings/{id}/checks/{choreId}` | 없음 | `UncheckCleaningChoreResponseDto` |
-| POST | `/cleanings/{id}/finish` | 없음 | `FinishCleaningResponseDto` |
-| DELETE | `/cleanings/{id}` | 없음 | 없음 |
+| POST | `/deep-cleanings` | `CreateDeepCleaningDto` | `GetDeepCleaningResponseDto` |
+| GET | `/deep-cleanings/current` | 없음 | `GetDeepCleaningResponseDto` 또는 `null` |
+| POST | `/deep-cleanings/{id}/start` | 없음 | `GetDeepCleaningResponseDto` |
+| PUT | `/deep-cleanings/{id}/checks/{choreId}` | 없음 | `CheckDeepCleaningChoreResponseDto` |
+| DELETE | `/deep-cleanings/{id}/checks/{choreId}` | 없음 | `UncheckDeepCleaningChoreResponseDto` |
+| POST | `/deep-cleanings/{id}/finish` | 없음 | `FinishDeepCleaningResponseDto` |
+| DELETE | `/deep-cleanings/{id}` | 없음 | 없음 |
 
 `{id}`가 있는 API는 내 대청소가 아니면 404다. 공간과 체크리스트를 고르는 화면(D-1, D-2)은 [chores](chores.md)의 `GET /chores`로 그린다.
 
@@ -22,7 +22,7 @@
 | `in_progress` | 409 | O | 체크가 1개 이상이면 O | 체크가 0개면 O |
 | `finished`, `cancelled` | 409 | 409 | 409 | 409 |
 
-## POST /cleanings
+## POST /deep-cleanings
 
 대청소를 만든다. 화면 D-2.
 
@@ -60,19 +60,19 @@
 | 404 | 내 집안일이 아니거나 삭제한 id가 있음 |
 | 409 | 예약했거나 진행 중인 대청소가 있음 |
 
-## GET /cleanings/current
+## GET /deep-cleanings/current
 
 예약했거나 진행 중인 대청소를 준다. 홈, 화면 D-2b.
 
-응답 200: `POST /cleanings`와 같다. 없으면 404가 아니라 `data`가 `null`이다.
+응답 200: `POST /deep-cleanings`와 같다. 없으면 404가 아니라 `data`가 `null`이다.
 
-## POST /cleanings/{id}/start
+## POST /deep-cleanings/{id}/start
 
 예약한 대청소를 시작한다. 예약 시각 전에도, 지난 뒤에도 된다. 화면 D-2b.
 
-응답 200: `POST /cleanings`와 같고 `status`는 `in_progress`다.
+응답 200: `POST /deep-cleanings`와 같고 `status`는 `in_progress`다.
 
-## PUT /cleanings/{id}/checks/{choreId}
+## PUT /deep-cleanings/{id}/checks/{choreId}
 
 항목을 체크한다. 그 집안일을 끝낸 것으로 바로 기록한다. 화면 D-2b.
 
@@ -103,7 +103,7 @@
 | 404 | 이 대청소의 체크리스트에 없는 집안일 |
 | 409 | 진행 중이 아님 |
 
-## DELETE /cleanings/{id}/checks/{choreId}
+## DELETE /deep-cleanings/{id}/checks/{choreId}
 
 체크를 취소하고 그 기록을 지운다. [되돌리기](records.md)와 똑같이 재운 큰 몬스터와 트로피도 취소될 수 있다. 화면 D-2b. 체크하지 않은 항목이면 아무것도 바꾸지 않고 200이다.
 
@@ -118,7 +118,7 @@
 | 404 | 이 대청소의 체크리스트에 없는 집안일 |
 | 409 | 진행 중이 아님, 체크한 뒤에 그 집안일을 따로 또 기록함(최신 기록부터 되돌려야 한다) |
 
-## POST /cleanings/{id}/finish
+## POST /deep-cleanings/{id}/finish
 
 한 것만 기록하고 끝낸다. 화면 D-2c, D-7b.
 
@@ -133,7 +133,7 @@
   "boss": { "reducedCells": 2, "remainingCells": 2, "totalCells": 10, "status": "active" },
   "trophy": {
     "result": "earned",
-    "reward": { "code": "cleaning_trophy", "name": "대청소 트로피" }
+    "reward": { "code": "deep_cleaning_trophy", "name": "대청소 트로피" }
   }
 }
 ```
@@ -150,7 +150,7 @@
 | --- | --- |
 | 409 | 체크가 하나도 없음, 진행 중이 아님 |
 
-## DELETE /cleanings/{id}
+## DELETE /deep-cleanings/{id}
 
 하나도 안 하고 그만두거나 예약을 취소한다. 행을 지우지 않고 `cancelled`로 바꾼다. 화면 D-2d.
 

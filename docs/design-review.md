@@ -18,7 +18,7 @@
 | Q4 | 푸시는 무엇으로 보내나? | 문서에 발송 수단이 없다. 토큰 종류와 서버 키가 달라진다 | FCM 하나로 iOS·Android 모두 발송 | FCM |
 | Q5 | 애플 로그인 계정을 삭제할 때 애플 토큰도 폐기하나? | 애플은 계정 삭제 때 토큰 폐기를 요구한다(구현 전에 최신 심사 지침 확인). 하려면 애플 키가 서버에 필요해 "시크릿을 서버에 두지 않는다"와 충돌한다 | 폐기한다. 로그인 때 authorization code도 받는다 | 폐기한다. 로그인은 ID 토큰만 받고, authorization code는 탈퇴할 때 받는다. 애플 토큰은 저장하지 않는다 |
 | Q6 | 같은 집안일을 하루에 두 번 기록할 수 있나? | 오전에 한 일을 대청소에서 또 체크하거나 S-8에서 다시 깨울 수 있다. 지금 정의는 "오늘 아직 안 함"이 조건이라 다시 깨워도 깨어나지 않는다 | 기록은 허용하고 큰 몬스터 칸도 센다. 오늘 한 일은 깨우기 목록에서 뺀다 | 할 수 있다 |
-| Q7 | 예약한 대청소는 몇 개까지인가? 시각이 지나면? | DB는 진행 중만 하나로 막는데 `GET /cleanings/current`는 하나만 준다 | 예약과 진행 중을 합쳐 1개. 시각이 지나도 자동 시작·취소하지 않고 "시작"을 기다린다 | 합쳐서 1개 |
+| Q7 | 예약한 대청소는 몇 개까지인가? 시각이 지나면? | DB는 진행 중만 하나로 막는데 `GET /deep-cleanings/current`는 하나만 준다 | 예약과 진행 중을 합쳐 1개. 시각이 지나도 자동 시작·취소하지 않고 "시작"을 기다린다 | 합쳐서 1개 |
 | Q22 | 모듈 방향을 5절처럼 바꿔도 되나? | `CLAUDE.md`의 층 순서가 바뀌고 모듈이 4개 는다. 지금 방향으로는 처치 기록부터 순환이 생긴다 | 5절대로 바꾼다 | 5절대로 확정 |
 | Q23 | 깨끗한 공간도 절반 이상 해야 주나? | Figma D-7b는 "기념품과 깨끗한 공간은 절반 이상일 때만", DB 명세는 모두 체크한 섹션이면 준다. 42개 중 화장실 10개만 다 하면 결과가 갈린다 | Figma대로. 전체의 절반 이상이고, 그중 모두 체크한 섹션만 | 기능을 없앤다. 대청소는 집안일을 한 것일 뿐이다 |
 
@@ -66,8 +66,8 @@
 | API | 이유 |
 | --- | --- |
 | `PUT /devices`, `PATCH /devices/{id}` | 간단하게 가려고 설치 id(`installationId`)는 두지 않는다. 푸시 토큰이 바뀌면 새 행이 생겨 꺼 둔 알림이 다시 켜질 수 있지만 감수한다 |
-| `POST /cleanings/{id}/start`·`/finish`, `POST /chores/{id}/wake` | 필드 수정이 아니라 규칙이 따르는 상태 전이다. `PATCH { status }`로 바꾸면 분기만 숨는다 |
-| `PUT·DELETE /cleanings/{id}/checks/{choreId}` | 여러 번 눌러도 안전한 좋은 모양이다 |
+| `POST /deep-cleanings/{id}/start`·`/finish`, `POST /chores/{id}/wake` | 필드 수정이 아니라 규칙이 따르는 상태 전이다. `PATCH { status }`로 바꾸면 분기만 숨는다 |
+| `PUT·DELETE /deep-cleanings/{id}/checks/{choreId}` | 여러 번 눌러도 안전한 좋은 모양이다 |
 | `PUT /chores/selection` | 고른 목록 전체를 교체하므로 PUT이 맞다. 직접 추가한 집안일은 건드리지 않는다고 명시한다 |
 | `POST /chores/{id}/records`와 `/records/{id}` | 만들 때만 부모가 필요하다 |
 | `GET /chores/today`, `GET /bosses/current` | GET이 처음 한 번 DB에 쓴다. 반복해도 결과가 같으면 허용할 만하고 앱도 단순하다. 대신 `Cache-Control: no-store`와 동시 호출 방어(4절)가 필요하다 |
@@ -102,8 +102,8 @@
 | 오늘 몫 고르기 | 사용자 행을 잠그고 `last_picked_on` 확인 후 선정 | 앱의 첫 호출과 20:00 알림이 겹칠 수 있다 |
 | `chore_records` | `request_id` 추가, `UNIQUE(user_id, request_id)` | 2.3절 중복 전송 |
 | `user_chores` | `UNIQUE(user_id, template_id) WHERE deleted_at IS NULL` | 온보딩을 두 번 보내면 같은 집안일이 둘 생긴다 |
-| `cleaning_events` | 부분 유니크를 `scheduled`까지 확대 | Q7 |
-| `user_id` FK 8개 | `ON DELETE CASCADE` | 계정은 즉시 삭제인데 지금은 `refresh_tokens`에만 있다. 나머지: `user_devices`, `push_logs`, `user_sections`, `user_chores`, `chore_records`, `cleaning_events`, `weekly_bosses`, `user_rewards` |
+| `deep_cleanings` | 부분 유니크를 `scheduled`까지 확대 | Q7 |
+| `user_id` FK 8개 | `ON DELETE CASCADE` | 계정은 즉시 삭제인데 지금은 `refresh_tokens`에만 있다. 나머지: `user_devices`, `push_logs`, `user_sections`, `user_chores`, `chore_records`, `deep_cleanings`, `weekly_bosses`, `user_rewards` |
 
 DB 명세에 추가한 규칙:
 
@@ -119,14 +119,14 @@ DB 명세에 추가한 규칙:
 | 기능 | 문제 |
 | --- | --- |
 | 처치 기록 | `chores`가 위층 `bosses`·`rewards` 결과를 응답에 담아야 한다 |
-| 대청소 끝내기 | `cleanings`가 위층 `bosses`·`rewards`를 써야 한다 |
+| 대청소 끝내기 | `deep-cleanings`가 위층 `bosses`·`rewards`를 써야 한다 |
 | 로그인·로그아웃 | `auth`가 위층의 `user_sections`를 만들고 `user_devices`를 지워야 한다 |
 | 저녁 알림 | `notifications`가 위층 `chores`의 선정 로직을 써야 한다 |
 
 바꾼 방향(위가 아래를 import 한다):
 
 ```
-상위   cleanings · reminders(알림 크론)
+상위   deep-cleanings · reminders(알림 크론)
        records(처치 기록·되돌리기)
        bosses
        chores · rewards
@@ -137,7 +137,7 @@ DB 명세에 추가한 규칙:
 ```
 
 - 새 모듈은 `records`, `reminders`, `auth-token` 셋이다.
-- `ChoreRecordModel`은 `chores`에 둔다. `records`는 기록·다음 등장일·칸·기념품을 한 트랜잭션으로 묶는 일만 하고, `cleanings`의 체크도 이것을 쓴다.
+- `ChoreRecordModel`은 `chores`에 둔다. `records`는 기록·다음 등장일·칸·기념품을 한 트랜잭션으로 묶는 일만 하고, `deep-cleanings`의 체크도 이것을 쓴다.
 - 계정 데이터 삭제는 FK CASCADE에 맡긴다. 애플 토큰을 폐기해야 하므로(Q5) `DELETE /users/me` 핸들러는 경로를 그대로 두고 `auth` 모듈에 둔다. `users`는 `auth`를 부를 수 없다.
 
 ## 6. 원본과 다른 곳
