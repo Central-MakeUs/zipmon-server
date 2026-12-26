@@ -88,7 +88,7 @@ export class UserChoreModel extends BaseModel {
   @Column({ type: 'date', nullable: true })
   snoozedUntil: string | null;
 
-  /** 지난 처치 기록과 대청소 체크리스트가 이 행을 가리키므로 행을 지우지 않는다. */
+  /** 지난 처치 기록과 대청소가 이 행을 가리키므로 행을 지우지 않는다. */
   @DeleteDateColumn({ type: 'timestamptz' })
   deletedAt: Date | null;
 }

@@ -292,7 +292,7 @@ describe('Auth (e2e)', () => {
          VALUES (1, 'bath_toilet', 31, '변기 청소', 7, 10, '2026-12-23')`,
       );
       await dataSource.query(
-        `INSERT INTO deep_cleanings (user_id, status, chore_ids) VALUES (1, 'finished', '{1}')`,
+        `INSERT INTO deep_cleanings (user_id, request_id, finished_at, chore_ids) VALUES (1, gen_random_uuid(), now(), '{1}')`,
       );
       await dataSource.query(
         `INSERT INTO chore_records (user_id, user_chore_id, source, deep_cleaning_id, done_at)

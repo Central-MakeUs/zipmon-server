@@ -1,15 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { BossStatus } from 'src/bosses/const/boss-status.const';
-import { BossCellsResponseDto } from 'src/bosses/dto/response/boss-cells-response.dto';
+import { BossRecordEffectResponseDto } from 'src/bosses/dto/response/boss-record-effect-response.dto';
 import { RewardSummaryResponseDto } from 'src/rewards/dto/response/reward-summary-response.dto';
 import { TrophyResult } from '../../const/trophy-result.const';
 
-export class DeepCleaningBossResponseDto extends BossCellsResponseDto {
+export class DeepCleaningBossResponseDto extends BossRecordEffectResponseDto {
   @ApiProperty({ example: 2, description: '이 대청소가 줄인 칸' })
   reducedCells: number;
-
-  @ApiProperty({ enum: [BossStatus.ACTIVE, BossStatus.DEFEATED] })
-  status: BossStatus;
 }
 
 export class DeepCleaningTrophyResponseDto {
@@ -20,18 +16,9 @@ export class DeepCleaningTrophyResponseDto {
   reward: RewardSummaryResponseDto | null;
 }
 
-export class FinishDeepCleaningResponseDto {
-  @ApiProperty({ example: 8 })
-  id: number;
-
-  @ApiProperty()
-  finishedAt: Date;
-
-  @ApiProperty({ example: 2 })
-  checkedCount: number;
-
-  @ApiProperty({ example: 3 })
-  totalCount: number;
+export class CreateDeepCleaningResponseDto {
+  @ApiProperty({ description: '이 계정의 첫 처치인지' })
+  isFirstKill: boolean;
 
   @ApiProperty({ type: DeepCleaningBossResponseDto })
   boss: DeepCleaningBossResponseDto;

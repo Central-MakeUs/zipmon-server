@@ -266,37 +266,28 @@ export class BossesService {
     };
   }
 
-  /** 이번 주 큰 몬스터의 칸과 그 대청소가 줄인 칸. */
-  async getCurrentCells(
+  /** 그 대청소가 줄인 칸. 같은 요청이 다시 와도 처음과 같게, 끝낸 뒤에 한 것은 세지 않는다. */
+  async getCellsByDeepCleaning(
     manager: EntityManager,
     user: UserModel,
-    now: Date,
     deepCleaningId: number,
-  ): Promise<{
-    status: BossStatus;
-    totalCells: number;
-    remainingCells: number;
-    reducedByDeepCleaning: number;
-  }> {
-    const weekStart = getWeekStart(getLocalDate(now, user.timezone));
+    finishedAt: Date,
+  ): Promise<number> {
+    const weekStart = getWeekStart(getLocalDate(finishedAt, user.timezone));
     const boss = await this.findOrCreateBoss(manager, user.id, weekStart);
-    const records = await this.findWeekRecords(user, weekStart, manager);
-    const doneDates = this.toDoneDates(records, user);
-    const otherDates = doneDates.filter(
-      (_date, index) => records[index].deepCleaningId !== deepCleaningId,
+    const weekRecords = await this.findWeekRecords(user, weekStart, manager);
+    const records = weekRecords.filter((record) => record.doneAt <= finishedAt);
+    const others = records.filter(
+      (record) => record.deepCleaningId !== deepCleaningId,
     );
 
-    return {
-      status:
-        boss.status === BossStatus.DEFEATED
-          ? BossStatus.DEFEATED
-          : BossStatus.ACTIVE,
-      totalCells: boss.totalCells,
-      remainingCells: this.getRemainingCells(boss, doneDates),
-      reducedByDeepCleaning:
-        Math.min(boss.totalCells, getReducedCells(doneDates)) -
-        Math.min(boss.totalCells, getReducedCells(otherDates)),
-    };
+    return (
+      Math.min(
+        boss.totalCells,
+        getReducedCells(this.toDoneDates(records, user)),
+      ) -
+      Math.min(boss.totalCells, getReducedCells(this.toDoneDates(others, user)))
+    );
   }
 
   /** 새 주의 것을 만들면서 지난 것을 끝낸다. 사용자 행이 잠겨 있어야 둘이 생기지 않는다. */

@@ -6,7 +6,7 @@ import { ChoreRecordSource } from '../const/chore-record-source.const';
 import { UserChoreModel } from './user-chore.entity';
 
 /**
- * 처치 한 번이 한 행이다. 유니크는 대청소에서 같은 항목을 두 번 체크하는 것을 막는다 —
+ * 처치 한 번이 한 행이다. 유니크는 한 대청소에 같은 집안일이 두 번 들어가는 것을 막는다 —
  * `deep_cleaning_id` 가 null 인 행(timer·already_done)끼리는 PostgreSQL 이 겹친다고 보지 않는다.
  */
 @Entity('chore_records')
@@ -33,7 +33,7 @@ export class ChoreRecordModel extends BaseModel {
   @Column({ type: 'varchar', length: 20 })
   source: ChoreRecordSource;
 
-  /** source 가 deep_cleaning 일 때만 값이 있다. 행이 있으면 그 대청소에서 체크한 것이다. */
+  /** source 가 deep_cleaning 일 때만 값이 있다. 행이 있으면 그 대청소에서 한 것이다. */
   @ManyToOne(() => DeepCleaningModel, { nullable: true })
   @JoinColumn({ name: 'deep_cleaning_id' })
   deepCleaning: DeepCleaningModel | null;
@@ -53,7 +53,7 @@ export class ChoreRecordModel extends BaseModel {
   @Column({ type: 'date', nullable: true })
   prevNextAppearOn: string | null;
 
-  /** 앱이 요청마다 만든 id. 연속으로 눌러도 한 번만 기록되게 한다. 대청소 체크는 null 이다. */
+  /** 앱이 요청마다 만든 id. 연속으로 눌러도 한 번만 기록되게 한다. 대청소에서 한 것은 null 이고 `deep_cleanings` 에 있다. */
   @Column({ type: 'uuid', nullable: true })
   requestId: string | null;
 }

@@ -27,7 +27,7 @@ spincell-server 에서 가져온 규칙이라 예시의 도메인 이름은 spin
 ## 2. 도메인 모듈
 
 `src/`의 최상위 폴더 하나가 도메인 하나다. `app.module.ts`가 전부 import 한다.
-API 37개와 알림 크론을 모두 만들었다. 요청·응답은 `docs/api/`의 모듈별 명세가 기준이다.
+API 31개와 알림 크론을 모두 만들었다. 요청·응답은 `docs/api/`의 모듈별 명세가 기준이다.
 
 | 모듈 | 하는 일 | 엔티티 (테이블) |
 |---|---|---|
@@ -36,10 +36,10 @@ API 37개와 알림 크론을 모두 만들었다. 요청·응답은 `docs/api/`
 | `notifications` | 푸시 기기·보낸 알림 기록 | `UserDeviceModel`(user_devices), `PushLogModel`(push_logs) |
 | `sections` | 섹션·구역·가구 마스터, 사용자가 가진 섹션 | `SectionModel`(sections), `MonsterTypeModel`(monster_types), `ZoneModel`(zones), `FurnitureModel`(furniture), `UserSectionModel`(user_sections) |
 | `chores` | 기본 집안일, 내 집안일, 처치 기록 | `ChoreTemplateModel`(chore_templates), `UserChoreModel`(user_chores), `ChoreRecordModel`(chore_records) |
-| `deep-cleanings` | 혼자 대청소 | `DeepCleaningModel`(deep_cleanings) |
+| `deep-cleanings` | 혼자 대청소. 진행 중인 것은 앱이 기기에 두고, 끝낼 때 한 번에 받는다 | `DeepCleaningModel`(deep_cleanings) |
 | `bosses` | 이번 주 큰 몬스터 | `WeeklyBossModel`(weekly_bosses) |
 | `rewards` | 기념품 | `RewardItemModel`(reward_items), `UserRewardModel`(user_rewards) |
-| `records` | 처치 기록·되돌리기. 기록, 다음 등장일, 큰 몬스터 칸, 기념품을 한 트랜잭션으로 묶는다. `deep-cleanings`의 체크도 이것을 쓴다 (`ChoreRecordModel`은 `chores`에 둔다) | — |
+| `records` | 처치 기록·되돌리기. 기록, 다음 등장일, 큰 몬스터 칸, 기념품을 한 트랜잭션으로 묶는다. `deep-cleanings`도 이것을 쓴다 (`ChoreRecordModel`은 `chores`에 둔다) | — |
 | `reminders` | 저녁·일요일 알림 크론. 대상자와 문구를 정하고 발송은 `notifications`(FCM)에 맡긴다 | — |
 | `auth-token` | 액세스 토큰 발급·검증과 `AccessTokenGuard`·`@UserId()`. 다른 도메인 모듈을 import 하지 않는다 | — |
 | `common` | 봉투·예외 필터·파이프·설정 | `BaseModel` |

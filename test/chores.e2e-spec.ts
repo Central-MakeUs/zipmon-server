@@ -477,21 +477,18 @@ describe('chores (e2e)', () => {
       expect(await getFoldDate()).toBeNull();
     });
 
-    it('대청소에서 널기를 체크하고 취소해도 똑같다', async () => {
+    it('대청소에서 널기와 개기를 함께 끝내면, 지금 넌 빨래의 개기는 다음 날이다', async () => {
       const idOf = await user.select(HANG);
-      const { data: deepCleaning } = await user.call(
-        'post',
-        '/deep-cleanings',
-        {
-          choreIds: [idOf(HANG)],
-        },
-      );
-      const path = `/deep-cleanings/${deepCleaning.id}/checks/${idOf(HANG)}`;
+      const choreIds = [idOf(HANG), idOf(FOLD)];
 
-      await user.call('put', path);
+      const { status } = await user.call('post', '/deep-cleanings', {
+        requestId: crypto.randomUUID(),
+        choreIds,
+        doneChoreIds: choreIds,
+      });
+
+      expect(status).toBe(201);
       expect(await getFoldDate()).toBe('2026-12-24');
-      await user.call('delete', path);
-      expect(await getFoldDate()).toBeNull();
     });
 
     it('고르기는 널기를 따라가고, 같은 목록을 다시 보내도 같다', async () => {

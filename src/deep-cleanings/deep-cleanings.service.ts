@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -15,17 +14,13 @@ import { RewardsService } from 'src/rewards/rewards.service';
 import { UserModel } from 'src/users/entities/users.entity';
 import { UsersService } from 'src/users/users.service';
 import { DataSource, EntityManager } from 'typeorm';
-import { DeepCleaningStatus } from './const/deep-cleaning-status.const';
 import { DEEP_CLEANINGS_MESSAGE } from './const/deep-cleanings-message.const';
 import { TrophyResult } from './const/trophy-result.const';
 import { CreateDeepCleaningDto } from './dto/request/create-deep-cleaning.dto';
-import { CheckDeepCleaningChoreResponseDto } from './dto/response/check-deep-cleaning-chore-response.dto';
 import {
+  CreateDeepCleaningResponseDto,
   DeepCleaningTrophyResponseDto,
-  FinishDeepCleaningResponseDto,
-} from './dto/response/finish-deep-cleaning-response.dto';
-import { GetDeepCleaningResponseDto } from './dto/response/get-deep-cleaning-response.dto';
-import { UncheckDeepCleaningChoreResponseDto } from './dto/response/uncheck-deep-cleaning-chore-response.dto';
+} from './dto/response/create-deep-cleaning-response.dto';
 import { DeepCleaningModel } from './entities/deep-cleaning.entity';
 import { DeepCleaningsRepository } from './repositories/deep-cleanings.repository';
 
@@ -45,369 +40,131 @@ export class DeepCleaningsService {
   async createDeepCleaning(
     body: CreateDeepCleaningDto,
     userId: number,
-  ): Promise<GetDeepCleaningResponseDto> {
-    const now = new Date();
-    const scheduledAt =
-      body.scheduledAt != null ? new Date(body.scheduledAt) : null;
-    if (scheduledAt && Number.isNaN(scheduledAt.getTime())) {
-      throw new BadRequestException(
-        DEEP_CLEANINGS_MESSAGE.INVALID_SCHEDULED_AT,
-      );
-    }
-    if (scheduledAt && scheduledAt < now) {
-      throw new BadRequestException(DEEP_CLEANINGS_MESSAGE.PAST_SCHEDULED_AT);
+  ): Promise<CreateDeepCleaningResponseDto> {
+    if (body.doneChoreIds.some((id) => !body.choreIds.includes(id))) {
+      throw new BadRequestException(DEEP_CLEANINGS_MESSAGE.NOT_IN_CHECKLIST);
     }
 
     return this.dataSource.transaction(async (manager) => {
-      await this.usersService.getUserForUpdate(manager, userId);
+      const user = await this.usersService.getUserForUpdate(manager, userId);
+      const sameRequest = await this.deepCleaningsRepository.findByRequestId(
+        body.requestId,
+        userId,
+        manager,
+      );
+      if (sameRequest) {
+        return this.getDeepCleaningResultWith(manager, user, sameRequest);
+      }
+
+      /** 대청소하는 사이에 삭제한 집안일도 받는다. 거절하면 기기에만 있는 체크를 모두 잃는다. */
       const chores = await this.choresService.findChoresByIdsWithDeleted(
         body.choreIds,
         userId,
         manager,
       );
-      const activeChores = chores.filter((chore) => chore.deletedAt === null);
-      if (activeChores.length !== body.choreIds.length) {
+      if (chores.length !== body.choreIds.length) {
         throw new NotFoundException(DEEP_CLEANINGS_MESSAGE.CHORE_NOT_FOUND);
       }
 
-      const openDeepCleaning =
-        await this.deepCleaningsRepository.findOpenByUserId(userId, manager);
-      if (openDeepCleaning) {
-        throw new ConflictException(DEEP_CLEANINGS_MESSAGE.ALREADY_OPEN);
-      }
-
-      const id = await this.deepCleaningsRepository.create(
+      const finishedAt = new Date();
+      const deepCleaning = await this.deepCleaningsRepository.create(
         {
           userId,
+          requestId: body.requestId,
+          finishedAt,
           choreIds: body.choreIds,
-          scheduledAt,
-          status: scheduledAt
-            ? DeepCleaningStatus.SCHEDULED
-            : DeepCleaningStatus.IN_PROGRESS,
-          startedAt: scheduledAt ? null : now,
         },
         manager,
       );
-      const deepCleaning = await this.getDeepCleaning(id, userId, manager);
-
-      return this.toDeepCleaningResponse(deepCleaning, manager);
-    });
-  }
-
-  async findCurrentDeepCleaning(
-    userId: number,
-  ): Promise<GetDeepCleaningResponseDto | null> {
-    const deepCleaning =
-      await this.deepCleaningsRepository.findOpenByUserId(userId);
-    if (!deepCleaning) return null;
-
-    return this.toDeepCleaningResponse(deepCleaning);
-  }
-
-  async startDeepCleaning(
-    id: number,
-    userId: number,
-  ): Promise<GetDeepCleaningResponseDto> {
-    return this.dataSource.transaction(async (manager) => {
-      const { deepCleaning } = await this.getDeepCleaningForUpdate(
-        manager,
-        id,
-        userId,
-      );
-      if (deepCleaning.status !== DeepCleaningStatus.SCHEDULED) {
-        throw new ConflictException(DEEP_CLEANINGS_MESSAGE.NOT_SCHEDULED);
-      }
-
-      const values = {
-        status: DeepCleaningStatus.IN_PROGRESS,
-        startedAt: new Date(),
-      };
-      await this.deepCleaningsRepository.updateById(id, values, manager);
-
-      return this.toDeepCleaningResponse(
-        { ...deepCleaning, ...values },
-        manager,
-      );
-    });
-  }
-
-  async checkChore(
-    id: number,
-    choreId: number,
-    userId: number,
-  ): Promise<CheckDeepCleaningChoreResponseDto> {
-    return this.dataSource.transaction(async (manager) => {
-      const { user, deepCleaning } = await this.getDeepCleaningForUpdate(
-        manager,
-        id,
-        userId,
-      );
-      this.validateCheckable(deepCleaning, choreId);
-
-      const records =
-        await this.choreRecordsService.findRecordsByDeepCleaningId(id, manager);
-      const checked = records.find((record) => record.userChoreId === choreId);
-      if (checked) {
-        const record = await this.recordsService.getRecordResultWith(
-          manager,
-          user,
-          checked,
+      /** 빨래 개기를 널기보다 먼저 기록한다. 갠 것은 전에 넌 빨래이고, 지금 넌 빨래는 내일 개야 한다. */
+      const doneChores = chores
+        .filter((chore) => body.doneChoreIds.includes(chore.id))
+        .sort(
+          (a, b) => Number(a.cycleDays !== null) - Number(b.cycleDays !== null),
         );
-
-        return {
-          checkedCount: records.length,
-          totalCount: deepCleaning.choreIds.length,
-          record,
-        };
-      }
-
-      /** 만든 뒤에 삭제한 집안일도 체크리스트에는 남아 있으므로 기록할 수 있다. */
-      const [chore] = await this.choresService.findChoresByIdsWithDeleted(
-        [choreId],
-        userId,
-        manager,
-      );
-      const record = await this.recordsService.createRecordWith(
-        manager,
-        user,
-        chore,
-        {
+      for (const chore of doneChores) {
+        await this.recordsService.createRecordWith(manager, user, chore, {
           source: ChoreRecordSource.DEEP_CLEANING,
-          deepCleaningId: id,
+          doneAt: finishedAt,
           durationSec: null,
           requestId: null,
-        },
-      );
+          deepCleaningId: deepCleaning.id,
+        });
+      }
+      if (doneChores.length * 2 >= body.choreIds.length) {
+        await this.rewardsService.grantReward(
+          manager,
+          userId,
+          RewardKind.DEEP_CLEANING_TROPHY,
+          getLocalDate(finishedAt, user.timezone).slice(0, 7),
+          finishedAt,
+        );
+      }
 
-      return {
-        checkedCount: records.length + 1,
-        totalCount: deepCleaning.choreIds.length,
-        record,
-      };
+      return this.getDeepCleaningResultWith(manager, user, deepCleaning);
     });
   }
 
-  async uncheckChore(
-    id: number,
-    choreId: number,
-    userId: number,
-  ): Promise<UncheckDeepCleaningChoreResponseDto> {
-    return this.dataSource.transaction(async (manager) => {
-      const { user, deepCleaning } = await this.getDeepCleaningForUpdate(
-        manager,
-        id,
-        userId,
-      );
-      this.validateCheckable(deepCleaning, choreId);
-
-      const records =
-        await this.choreRecordsService.findRecordsByDeepCleaningId(id, manager);
-      const checked = records.find((record) => record.userChoreId === choreId);
-      if (checked) {
-        await this.recordsService.deleteRecordWith(manager, user, checked);
-      }
-
-      return {
-        checkedCount: records.length - (checked ? 1 : 0),
-        totalCount: deepCleaning.choreIds.length,
-      };
-    });
-  }
-
-  async finishDeepCleaning(
-    id: number,
-    userId: number,
-  ): Promise<FinishDeepCleaningResponseDto> {
-    return this.dataSource.transaction(async (manager) => {
-      const { user, deepCleaning } = await this.getDeepCleaningForUpdate(
-        manager,
-        id,
-        userId,
-      );
-      if (deepCleaning.status !== DeepCleaningStatus.IN_PROGRESS) {
-        throw new ConflictException(DEEP_CLEANINGS_MESSAGE.NOT_IN_PROGRESS);
-      }
-
-      const records =
-        await this.choreRecordsService.findRecordsByDeepCleaningId(id, manager);
-      if (records.length === 0) {
-        throw new ConflictException(DEEP_CLEANINGS_MESSAGE.NOTHING_CHECKED);
-      }
-
-      const finishedAt = new Date();
-      await this.deepCleaningsRepository.updateById(
-        id,
-        { status: DeepCleaningStatus.FINISHED, finishedAt },
-        manager,
-      );
-      const cells = await this.bossesService.getCurrentCells(
-        manager,
-        user,
-        finishedAt,
-        id,
-      );
-      const isEnough = records.length * 2 >= deepCleaning.choreIds.length;
-      const trophy = isEnough
-        ? await this.grantTrophy(manager, user, finishedAt)
-        : { result: TrophyResult.NOT_ENOUGH, reward: null };
-
-      return {
-        id,
-        finishedAt,
-        checkedCount: records.length,
-        totalCount: deepCleaning.choreIds.length,
-        boss: {
-          reducedCells: cells.reducedByDeepCleaning,
-          remainingCells: cells.remainingCells,
-          totalCells: cells.totalCells,
-          status: cells.status,
-        },
-        trophy,
-      };
-    });
-  }
-
-  async cancelDeepCleaning(id: number, userId: number): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
-      const { deepCleaning } = await this.getDeepCleaningForUpdate(
-        manager,
-        id,
-        userId,
-      );
-      if (
-        deepCleaning.status !== DeepCleaningStatus.SCHEDULED &&
-        deepCleaning.status !== DeepCleaningStatus.IN_PROGRESS
-      ) {
-        throw new ConflictException(DEEP_CLEANINGS_MESSAGE.ALREADY_CLOSED);
-      }
-
-      const records =
-        await this.choreRecordsService.findRecordsByDeepCleaningId(id, manager);
-      if (records.length > 0) {
-        throw new ConflictException(DEEP_CLEANINGS_MESSAGE.ALREADY_CHECKED);
-      }
-
-      await this.deepCleaningsRepository.updateById(
-        id,
-        { status: DeepCleaningStatus.CANCELLED },
-        manager,
-      );
-    });
-  }
-
-  private async getDeepCleaning(
-    id: number,
-    userId: number,
+  /** 끝낸 직후의 결과. 저장해 두지 않고 다시 계산하므로, 같은 요청이 다시 와도 처음과 같다. */
+  private async getDeepCleaningResultWith(
     manager: EntityManager,
-  ): Promise<DeepCleaningModel> {
-    const deepCleaning = await this.deepCleaningsRepository.findByIdAndUserId(
+    user: UserModel,
+    deepCleaning: DeepCleaningModel,
+  ): Promise<CreateDeepCleaningResponseDto> {
+    const { id, finishedAt } = deepCleaning;
+    const { firstKillAt } = await this.usersService.getUserForUpdate(
+      manager,
+      user.id,
+    );
+    const records = await this.choreRecordsService.findRecordsByDeepCleaningId(
       id,
-      userId,
       manager,
     );
-    if (!deepCleaning) {
-      throw new NotFoundException(
-        DEEP_CLEANINGS_MESSAGE.DEEP_CLEANING_NOT_FOUND,
-      );
-    }
+    /** 한 대청소의 기록은 시각이 모두 같아서 어느 것으로 봐도 결과가 같다. */
+    const effect = await this.bossesService.getRecordEffect(
+      manager,
+      user,
+      records[0],
+    );
+    const reducedCells = await this.bossesService.getCellsByDeepCleaning(
+      manager,
+      user,
+      id,
+      finishedAt,
+    );
+    const isEnough = records.length * 2 >= deepCleaning.choreIds.length;
+    const trophy = isEnough
+      ? await this.getTrophy(manager, user, finishedAt)
+      : { result: TrophyResult.NOT_ENOUGH, reward: null };
 
-    return deepCleaning;
+    return {
+      isFirstKill: firstKillAt?.getTime() === finishedAt.getTime(),
+      boss: { reducedCells, ...effect },
+      trophy,
+    };
   }
 
-  private async getDeepCleaningForUpdate(
-    manager: EntityManager,
-    id: number,
-    userId: number,
-  ): Promise<{ user: UserModel; deepCleaning: DeepCleaningModel }> {
-    const user = await this.usersService.getUserForUpdate(manager, userId);
-    const deepCleaning = await this.getDeepCleaning(id, userId, manager);
-
-    return { user, deepCleaning };
-  }
-
-  private validateCheckable(
-    deepCleaning: DeepCleaningModel,
-    choreId: number,
-  ): void {
-    if (!deepCleaning.choreIds.includes(choreId)) {
-      throw new NotFoundException(DEEP_CLEANINGS_MESSAGE.NOT_IN_CHECKLIST);
-    }
-    if (deepCleaning.status !== DeepCleaningStatus.IN_PROGRESS) {
-      throw new ConflictException(DEEP_CLEANINGS_MESSAGE.NOT_IN_PROGRESS);
-    }
-  }
-
-  /** 대청소 트로피는 한 달에 한 번이다. */
-  private async grantTrophy(
+  /** 대청소 트로피는 한 달에 한 번이다. 받은 시각이 끝낸 시각과 같으면 이번에 받은 것이다. */
+  private async getTrophy(
     manager: EntityManager,
     user: UserModel,
     finishedAt: Date,
   ): Promise<DeepCleaningTrophyResponseDto> {
-    const month = getLocalDate(finishedAt, user.timezone).slice(0, 7);
-    const alreadyEarned = await this.rewardsService.findEarnedReward(
-      user.id,
-      RewardKind.DEEP_CLEANING_TROPHY,
-      month,
-      manager,
-    );
-    if (!alreadyEarned) {
-      await this.rewardsService.grantReward(
-        manager,
-        user.id,
-        RewardKind.DEEP_CLEANING_TROPHY,
-        month,
-        finishedAt,
-      );
-    }
-
     const earned = await this.rewardsService.findEarnedReward(
       user.id,
       RewardKind.DEEP_CLEANING_TROPHY,
-      month,
+      getLocalDate(finishedAt, user.timezone).slice(0, 7),
       manager,
     );
 
     return {
-      result: alreadyEarned ? TrophyResult.ALREADY_EARNED : TrophyResult.EARNED,
+      result:
+        earned?.earnedAt.getTime() === finishedAt.getTime()
+          ? TrophyResult.EARNED
+          : TrophyResult.ALREADY_EARNED,
       reward: earned
         ? { code: earned.reward.code, name: earned.reward.name }
         : null,
-    };
-  }
-
-  private async toDeepCleaningResponse(
-    deepCleaning: DeepCleaningModel,
-    manager?: EntityManager,
-  ): Promise<GetDeepCleaningResponseDto> {
-    const chores = await this.choresService.findChoresByIdsWithDeleted(
-      deepCleaning.choreIds,
-      deepCleaning.userId,
-      manager,
-    );
-    const records = await this.choreRecordsService.findRecordsByDeepCleaningId(
-      deepCleaning.id,
-      manager,
-    );
-    const checkedIds = new Set(records.map((record) => record.userChoreId));
-    const choreMap = new Map(chores.map((chore) => [chore.id, chore]));
-
-    return {
-      id: deepCleaning.id,
-      status: deepCleaning.status,
-      scheduledAt: deepCleaning.scheduledAt,
-      startedAt: deepCleaning.startedAt,
-      checkedCount: records.length,
-      totalCount: deepCleaning.choreIds.length,
-      items: deepCleaning.choreIds
-        .map((choreId) => choreMap.get(choreId))
-        .filter((chore) => chore !== undefined)
-        .map((chore) => ({
-          choreId: chore.id,
-          name: chore.name,
-          zoneCode: chore.zoneCode,
-          baseMinutes: chore.baseMinutes,
-          isChecked: checkedIds.has(chore.id),
-        })),
     };
   }
 }

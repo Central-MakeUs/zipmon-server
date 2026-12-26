@@ -25,7 +25,7 @@
 | E. 큰 몬스터와 보상 | user_rewards | 선반에 놓인 기념품 |
 | F. 알림 | push_logs | 보낸 알림 기록 |
 
-테이블 없이 계산하는 것: 몬스터 상태(구역 단위), 하루 5마리, 예상 시간, 대청소 체크 여부와 보상, 큰 몬스터의 남은 칸, 화분 단계, 일요일 카드.
+테이블 없이 계산하는 것: 몬스터 상태(구역 단위), 하루 5마리, 예상 시간, 대청소에서 한 것과 보상, 큰 몬스터의 남은 칸, 화분 단계, 일요일 카드.
 
 ---
 
@@ -318,11 +318,11 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 | user_id | BIGINT | NOT NULL, FK users | 기간별 조회(날짜별 기록, 이번 주 카드)를 JOIN 없이 하려고 둔다 |
 | user_chore_id | BIGINT | NOT NULL, FK user_chores | 처치한 집안일 |
 | source | VARCHAR(20) | NOT NULL | timer / already_done / deep_cleaning |
-| deep_cleaning_id | BIGINT | NULL, FK deep_cleanings, UNIQUE(deep_cleaning_id, user_chore_id) | source가 deep_cleaning일 때 어느 대청소였는지. 행이 있으면 그 대청소에서 체크한 것이다 |
+| deep_cleaning_id | BIGINT | NULL, FK deep_cleanings, UNIQUE(deep_cleaning_id, user_chore_id) | source가 deep_cleaning일 때 어느 대청소였는지. 행이 있으면 그 대청소에서 한 것이다 |
 | done_at | TIMESTAMP | NOT NULL | 처치 시각. 서버가 요청을 받은 시각이다. 다음 등장일과 기간별 조회의 기준 |
 | duration_sec | INT | NULL | 걸린 시간. timer만 값이 있고, S-5에서 고치면 고친 값이 들어간다 |
 | prev_next_appear_on | DATE | NULL | 처치 직전의 다음 등장일. 되돌리기와 지난 기록의 다음 등장일(M-2)에 쓴다 |
-| request_id | UUID | NULL, UNIQUE(user_id, request_id) | 앱이 요청마다 만든 id. 연속으로 눌러도 한 번만 기록한다. 대청소 체크는 NULL |
+| request_id | UUID | NULL, UNIQUE(user_id, request_id) | 앱이 요청마다 만든 id. 연속으로 눌러도 한 번만 기록한다. 대청소에서 한 것은 NULL이고 deep_cleanings에 있다 |
 
 인덱스: (user_chore_id, done_at), (user_id, done_at).
 
@@ -352,64 +352,31 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 
 ### deep_cleanings
 
-대청소 한 번이 한 행이다. 체크리스트에서 "대청소 시작"을 누르거나 시작 시각을 정해 두면 생긴다. 예약(scheduled)과 진행 중(in_progress)을 합쳐 사용자마다 하나만 있을 수 있다. 예약한 시각이 지나도 저절로 시작하거나 취소하지 않는다.
+끝낸 대청소 한 번이 한 행이다. 진행 중인 대청소는 서버에 없다. 시작 시각, 체크한 상태, 이어서 하기는 앱이 기기에 저장하고, 끝낼 때 한 번에 보낸다. 하나도 안 하고 그만두면 아무것도 남지 않는다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
 | id | BIGINT | PK |  |
 | user_id | BIGINT | NOT NULL, FK users |  |
-| scheduled_at | TIMESTAMP | NULL | 정해 둔 시작 시각. "지금 시작"이면 NULL |
-| status | VARCHAR(12) | NOT NULL | scheduled / in_progress / finished / cancelled |
-| started_at | TIMESTAMP | NULL |  |
-| finished_at | TIMESTAMP | NULL | 끝낸 시각 |
-| chore_ids | BIGINT[] | NOT NULL | 체크리스트에 넣은 user_chores.id 배열. 배열 순서가 화면 순서 |
+| request_id | UUID | NOT NULL, UNIQUE(user_id, request_id) | 앱이 대청소마다 만든 id. 연속으로 눌러도 한 번만 기록한다 |
+| finished_at | TIMESTAMP | NOT NULL | 끝낸 시각. 서버가 요청을 받은 시각이다 |
+| chore_ids | BIGINT[] | NOT NULL | 체크리스트에 있던 user_chores.id 배열 |
 | created_at | TIMESTAMP | NOT NULL |  |
 
-인덱스: (user_id, status), (user_id, finished_at). 부분 유니크: (user_id) WHERE status IN ('scheduled', 'in_progress').
+고른 섹션은 따로 저장하지 않는다. chore_ids에 있는 집안일의 섹션이 고른 섹션이다. 배열 안의 id는 FK로 막을 수 없으므로 서버가 그 사용자의 집안일인지 확인한다. 대청소하는 사이에 삭제한 집안일은 받는다.
 
-고른 섹션은 따로 저장하지 않는다. chore_ids에 있는 집안일의 섹션이 고른 섹션이다.
+### 끝낼 때 하는 일
 
-### 체크리스트
-
-고른 섹션에 속한 내 집안일의 id를 배열로 저장한다. 처음에는 전부 체크돼 있고, 사용자가 체크를 끈 집안일은 넣지 않는다. 대청소를 시작한 뒤에는 배열을 바꾸지 않는다.
-
-```json
-[31, 45, 52]
-```
-
-이름, 시간, 섹션, 체크 여부는 저장하지 않고 다른 테이블에서 가져온다.
-
-| 화면에 보이는 것 | 나오는 곳 |
-| --- | --- |
-| 이름, 예상 시간 | user_chores의 name, base_minutes |
-| 섹션 묶음 | user_chores.zone_code → zones.section_code |
-| 체크 여부 | chore_records에 이 대청소(deep_cleaning_id)와 그 집안일(user_chore_id)의 행이 있으면 체크된 것 |
-
-배열 안의 id는 FK로 막을 수 없으므로, 체크리스트를 만들 때 서버가 그 사용자의 삭제되지 않은 집안일인지 확인한다. 도중에 집안일을 삭제해도 user_chores 행은 남아 있어서 이름을 그대로 보여 줄 수 있다.
-
-### 체크와 집안일 기록
-
-체크하는 순간 그 집안일을 끝낸 것으로 기록한다. 그래서 중간에 홈으로 나가도 몬스터 상태가 맞는다.
+아래를 한 트랜잭션으로 처리한다.
 
 | 동작 | 처리 |
 | --- | --- |
-| 체크 | chore_records에 source = deep_cleaning으로 한 행을 만들고 다음 등장일을 다시 계산한다 |
-| 체크 취소 | 그 chore_records 행을 지우고 되돌리기와 같은 방법으로 돌린다 |
-| 이미 체크한 항목을 또 체크 | chore_records의 UNIQUE(deep_cleaning_id, user_chore_id)가 막는다. 기록을 더 만들지 않는다 |
+| 끝낸 집안일 | 하나마다 chore_records에 source = deep_cleaning으로 한 행을 만들고 다음 등장일을 다시 계산한다. done_at은 모두 finished_at과 같다 |
+| 체크하지 않은 집안일 | 바꾸지 않는다. 깨어 있으면 그대로 깨어 있다 |
+| 빨래 널기와 개기를 함께 끝냄 | 개기를 먼저 기록한다. 지금 넌 빨래의 개기는 다음 날 나타난다 |
+| 보상 | 끝낸 것이 전체의 절반 이상이면 대청소 트로피를 준다. 한 달에 한 번이고 명세 E의 user_rewards에 남긴다 |
 
-항목별로 시간을 재지 않으므로 chore_records.duration_sec은 NULL이고, 다음 예상 시간 계산에 쓰지 않는다. 대청소가 끝나면(finished) 체크를 취소할 수 없다.
-
-### 끝내기와 보상 계산
-
-저장하는 것은 status와 finished_at뿐이고, 나머지는 chore_ids와 chore_records에서 계산한다.
-
-| 보이는 것 | 계산 |
-| --- | --- |
-| 진행 (7 / 14) | 이 대청소의 chore_records 수 / chore_ids의 개수 |
-| 이어서 하기 | status가 in_progress인 대청소가 있으면 그 체크 상태로 연다 |
-| 한 것만 기록하고 끝내기 | status를 finished로 바꾼다. 체크하지 않은 항목은 그대로 두고 집안일도 바꾸지 않는다. 체크가 하나도 없으면 끝낼 수 없다 |
-| 하나도 안 하고 그만두기 | status를 cancelled로 바꾼다. 체크가 하나라도 있으면 그만두기가 아니라 끝내기로 처리한다 |
-| 보상 여부 | 체크한 항목이 전체의 절반 이상. 기념품은 명세 E의 user_rewards에 남긴다 |
+항목별로 시간을 재지 않으므로 chore_records.duration_sec은 NULL이고, 다음 예상 시간 계산에 쓰지 않는다. 끝낸 대청소는 되돌릴 수 없다.
 
 ---
 
@@ -434,7 +401,7 @@ expired는 다음 주 큰 몬스터를 만들 때 지난주 것이 active로 남
 
 ### 남은 칸 계산
 
-끝낸 집안일 1개가 1칸이다. 타이머로 끝낸 것, "이미 했어요", 대청소에서 체크한 것을 똑같이 센다. 대청소 전용 칸은 없다. 하루에 4칸까지만 줄어든다.
+끝낸 집안일 1개가 1칸이다. 타이머로 끝낸 것, "이미 했어요", 대청소에서 한 것을 똑같이 센다. 대청소 전용 칸은 없다. 하루에 4칸까지만 줄어든다.
 
 ```
 줄인 칸 = 이번 주 날짜마다 min(4, 그날의 chore_records 수)를 더한 값
@@ -581,3 +548,4 @@ daily의 문구에는 몬스터 하나와 그 집안일 이름을 넣는다. 첫
 | C | user_chores | UNIQUE(user_id, template_id) WHERE deleted_at IS NULL 추가 |
 | C | chore_records | request_id와 UNIQUE(user_id, request_id) 추가 |
 | D | deep_cleanings | 부분 유니크를 예약까지 넓힘. "깨끗한 공간 7일"은 삭제 |
+| D | deep_cleanings | 끝낸 것만 남긴다. status, scheduled_at, started_at과 부분 유니크를 없애고 request_id 추가 (`SimplifyDeepCleanings`) |
