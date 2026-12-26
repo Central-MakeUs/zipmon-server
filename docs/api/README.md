@@ -1,6 +1,6 @@
 # 모듈별 API 명세
 
-API 32개의 요청과 응답을 모듈별로 적었다. 무엇을 만들지는 [`api-list.md`](../api-list.md), 계산 규칙은 [`db-spec.md`](../db-spec.md)가 기준이고, 여기서는 주고받는 모양을 정한다.
+API 31개의 요청과 응답을 모듈별로 적었다. 무엇을 만들지는 [`api-list.md`](../api-list.md), 계산 규칙은 [`db-spec.md`](../db-spec.md)가 기준이고, 여기서는 주고받는 모양을 정한다.
 
 **(제안)** 은 두 문서에 없어서 새로 넣은 값이고 아직 따로 확인받지 않았다. 확인받은 것은 아래 "정한 것"에 모았다.
 
@@ -10,7 +10,7 @@ API 32개의 요청과 응답을 모듈별로 적었다. 무엇을 만들지는 
 | [users](users.md) | 3 | 내 정보, 닉네임 확인 |
 | [notifications](notifications.md) | 2 | 푸시 기기 |
 | [sections](sections.md) | 1 | 섹션·구역·가구 |
-| [chores](chores.md) | 13 | 기본 집안일, 내 방, 오늘의 집안일, 내 집안일 |
+| [chores](chores.md) | 12 | 기본 집안일, 내 방, 오늘의 집안일, 내 집안일 |
 | [records](records.md) | 3 | 처치 기록, 되돌리기, 달력 |
 | [deep-cleanings](deep-cleanings.md) | 1 | 대청소 |
 | [bosses](bosses.md) | 3 | 큰 몬스터, 한 주 요약 |

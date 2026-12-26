@@ -170,20 +170,6 @@ export class ChoresController {
     return this.choresService.snoozeChore(id, body, userId);
   }
 
-  @ApiOperation({ summary: '집안일 미루기 되돌리기 API' })
-  @ApiResponse({
-    status: 200,
-    description: '성공',
-    type: SnoozeChoreResponseDto,
-  })
-  @Delete(':id/snooze')
-  unsnoozeChore(
-    @Param('id', ParsePgIntPipe) id: number,
-    @UserId() userId: number,
-  ): Promise<SnoozeChoreResponseDto> {
-    return this.choresService.unsnoozeChore(id, userId);
-  }
-
   @ApiOperation({ summary: '집안일 지금 깨우기 API' })
   @ApiResponse({ status: 200, description: '성공', type: WakeChoreResponseDto })
   @ApiResponse({ status: 409, description: '오늘 이미 한 집안일' })

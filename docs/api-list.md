@@ -1,6 +1,6 @@
 ## API 목록
 
-도메인 9개에 API 32개다. 명세 A~F(12/23 기준)와 화면설계서 v3의 1차 화면에서 뽑았다. 실제 경로 앞에는 모두 `/api/v1`이 붙는다. 요청과 응답의 모양은 [`api/`](api/README.md)에 모듈별로 있다.
+도메인 9개에 API 31개다. 명세 A~F(12/23 기준)와 화면설계서 v3의 1차 화면에서 뽑았다. 실제 경로 앞에는 모두 `/api/v1`이 붙는다. 요청과 응답의 모양은 [`api/`](api/README.md)에 모듈별로 있다.
 
 | 공통 규칙 | 내용 |
 | --- | --- |
@@ -16,7 +16,7 @@
 | 3. 기기 | 2 | user_devices | S-6, C-1 |
 | 4. 마스터 | 3 | sections, zones, monster_types, furniture, chore_templates, reward_items | 앱 실행 |
 | 5. 홈 | 3 | user_chores, chore_records, user_sections | H-1 ~ H-4, R-1 |
-| 6. 집안일 | 9 | user_chores | O-4, M-1, M-3 ~ M-5, S-7, S-8 |
+| 6. 집안일 | 8 | user_chores | O-4, M-1, M-3 ~ M-5, S-7, S-8 |
 | 7. 처치 기록 | 3 | chore_records, weekly_bosses, user_rewards | S-2 ~ S-5, H-1j, M-2 |
 | 8. 대청소 | 1 | deep_cleanings, chore_records | D-1 ~ D-7b |
 | 9. 큰 몬스터·보상 | 4 | weekly_bosses, chore_records, user_rewards | W-1 ~ W-5, R-2, R-3 |
@@ -138,7 +138,6 @@ GET /chores/today, GET /chores/today/summary, GET /bosses/current는 처음 부�
 | PATCH | /chores/{id} | 이름, 구역, 주기를 고친다. 동작은 직접 추가한 집안일만 고칠 수 있다. 주기를 바꾸면 다음 등장일을 다시 계산하고, 한 번도 안 한 집안일이면 그대로 둔다 | M-4, M-4b |
 | DELETE | /chores/{id} | 삭제 처리한다. 몬스터에서 빠지고 지난 기록은 남는다 | M-4, M-4b |
 | PUT | /chores/{id}/snooze | 미룬다. days로 1, 3, 7 중 하나를 받고 날짜는 서버가 계산한다 | S-7 |
-| DELETE | /chores/{id}/snooze | 미루기를 되돌린다 | S-7 토스트 |
 | POST | /chores/{id}/wake | 잠든 집안일을 지금 깨운다. 미뤄 둔 것이면 미루기도 푼다. 하루 5마리에 세지 않는다 | S-8, H-4b, M-3 |
 
 | 경우 | 처리 |

@@ -15,7 +15,6 @@
 | PATCH | `/chores/{id}` | `UpdateChoreDto` | `GetChoreDetailResponseDto` |
 | DELETE | `/chores/{id}` | 없음 | 없음 |
 | PUT | `/chores/{id}/snooze` | `SnoozeChoreDto` | `SnoozeChoreResponseDto` |
-| DELETE | `/chores/{id}/snooze` | 없음 | `SnoozeChoreResponseDto` |
 | POST | `/chores/{id}/wake` | 없음 | `WakeChoreResponseDto` |
 
 - `{id}`가 있는 API는 없거나, 삭제했거나, 다른 사용자의 집안일이면 404다.
@@ -340,17 +339,7 @@
 { "id": 31, "snoozedUntil": "2026-12-26" }
 ```
 
-같은 날 여러 번 보내도 결과가 같다. 다음 등장일은 바꾸지 않으므로, 다시 깨어나면 원래 등장일부터 밀린 날을 센다.
-
-## DELETE /chores/{id}/snooze
-
-미루기를 되돌린다. 화면 S-7 토스트. 미루지 않은 집안일이어도 200이다.
-
-응답 200
-
-```json
-{ "id": 31, "snoozedUntil": null }
-```
+같은 날 여러 번 보내도 결과가 같다. 다음 등장일은 바꾸지 않으므로, 다시 깨어나면 원래 등장일부터 밀린 날을 센다. 미루기를 풀 때는 `POST /chores/{id}/wake`를 부른다.
 
 ## POST /chores/{id}/wake
 

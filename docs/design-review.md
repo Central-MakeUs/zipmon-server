@@ -54,7 +54,7 @@
 
 | 지금 | 변경 | 이유 |
 | --- | --- | --- |
-| `POST /chores/{id}/snooze` | `PUT /chores/{id}/snooze` + `{ "days": 1 \| 3 \| 7 }` | 여러 번 보내도 결과가 같고 `DELETE`와 짝이 맞는다. 날짜는 서버가 계산한다 |
+| `POST /chores/{id}/snooze` | `PUT /chores/{id}/snooze` + `{ "days": 1 \| 3 \| 7 }` | 여러 번 보내도 결과가 같다. 날짜는 서버가 계산한다 |
 | `GET /boss/current` | `GET /bosses/current` | 다른 경로는 모두 복수형이다 |
 | `GET /weekly-summary` | `GET /weekly-summaries/{weekStart}` | R-3은 일요일 뒤 "처음 앱을 열 때"도 뜬다. 월요일에 열면 지난주를 달라고 해야 한다 |
 | `GET /records` | `GET /records?month=2026-12` | 기간 파라미터가 적혀 있지 않다 |

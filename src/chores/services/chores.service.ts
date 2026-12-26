@@ -287,17 +287,6 @@ export class ChoresService {
     return { id, snoozedUntil };
   }
 
-  async unsnoozeChore(
-    id: number,
-    userId: number,
-  ): Promise<SnoozeChoreResponseDto> {
-    await this.getChore(id, userId);
-
-    await this.userChoresRepository.updateByIds([id], { snoozedUntil: null });
-
-    return { id, snoozedUntil: null };
-  }
-
   private async findFollower(
     chore: UserChoreModel,
     manager: EntityManager,

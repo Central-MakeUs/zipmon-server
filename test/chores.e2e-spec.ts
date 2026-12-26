@@ -462,7 +462,6 @@ describe('chores (e2e)', () => {
         await other.call('patch', path, { name: '남의 것' }),
         await other.call('delete', path),
         await other.call('put', `${path}/snooze`, { days: 1 }),
-        await other.call('delete', `${path}/snooze`),
         await other.call('post', `${path}/wake`),
         await other.call('post', `${path}/records`, {
           requestId: crypto.randomUUID(),
@@ -470,7 +469,7 @@ describe('chores (e2e)', () => {
         }),
       ];
 
-      expect(responses.map(({ status }) => status)).toEqual(Array(7).fill(404));
+      expect(responses.map(({ status }) => status)).toEqual(Array(6).fill(404));
     });
   });
 
@@ -601,9 +600,9 @@ describe('chores (e2e)', () => {
   });
 
   describe('미루기와 깨우기', () => {
-    it('미루면 자고, 되돌리면 다시 깨어난다', async () => {
+    it('미루면 자고, 지금 깨우면 미루기 전과 같다', async () => {
       const idOf = await user.select(31);
-      await getToday();
+      const before = await getToday();
       const path = `/chores/${idOf(31)}/snooze`;
 
       const snoozed = await user.call('put', path, { days: 3 });
@@ -615,10 +614,8 @@ describe('chores (e2e)', () => {
         nextWake: { wakeOn: '2026-12-26' },
       });
 
-      await user.call('delete', path);
-      await user.call('delete', path);
-      const awake = await getToday();
-      expect(awake.todoCount).toBe(1);
+      await user.call('post', `/chores/${idOf(31)}/wake`);
+      expect(await getToday()).toEqual(before);
       const invalid = await user.call('put', path, { days: 2 });
       expect(invalid.status).toBe(400);
     });
