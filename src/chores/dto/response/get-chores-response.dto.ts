@@ -25,14 +25,24 @@ export class ChoreResponseDto {
   @ApiProperty({ example: 0 })
   overdueDays: number;
 
-  @ApiProperty({ example: 7 })
-  cycleDays: number;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 7,
+    description: '빨래 개기처럼 주기가 없으면 null',
+  })
+  cycleDays: number | null;
 
   @ApiProperty({ type: Date, nullable: true })
   lastDoneAt: Date | null;
 
-  @ApiProperty({ example: '2026-12-30' })
-  nextAppearOn: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '2026-12-30',
+    description: '빨래 개기가 널기를 기다리는 동안은 null',
+  })
+  nextAppearOn: string | null;
 
   @ApiProperty({ type: String, nullable: true, example: '2026-12-26' })
   snoozedUntil: string | null;

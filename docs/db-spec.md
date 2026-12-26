@@ -15,7 +15,7 @@
 | B. 마스터 | monster_types | 몬스터 종류(쿠션, 냄비, 거품) |
 | B. 마스터 | zones | 섹션 안의 구역 15개, 구역의 몬스터 색 |
 | B. 마스터 | furniture | 집안일과 연결된 가구, 몬스터가 설 순서 |
-| B. 마스터 | chore_templates | 기본 집안일 42개, 기본 주기, 기본 시간, 단계 |
+| B. 마스터 | chore_templates | 기본 집안일 41개, 기본 주기, 기본 시간, 단계 |
 | C. 내 방과 집안일 | user_sections | 사용자가 가진 섹션 |
 | C. 내 방과 집안일 | user_chores | 사용자의 집안일, 주기, 다음 등장일 |
 | C. 내 방과 집안일 | chore_records | 처치 기록 |
@@ -166,11 +166,11 @@
 | living_floor | 러그 → 소파 |  |
 | living_bed | 침대 → 세탁기 |  |
 | living_closet | 옷장 → 화장대 → 전신거울 |  |
-| living_trash | 일반 쓰레기통 → 신발장 |  |
+| living_trash | 일반 쓰레기통 → 분리수거함 → 신발장 |  |
 | living_window | 없음 (화분은 NULL) | 항상 창문 앞. 창문은 방 구조라 기본 자리로 본다 |
 | kitchen_sink | 싱크대 |  |
 | kitchen_fridge | 냉장고 → 수납장 |  |
-| kitchen_trash | 분리수거함 → 음식물쓰레기통 |  |
+| kitchen_trash | 음식물쓰레기통 |  |
 | kitchen_stove | 가스레인지·전자레인지 → 레인지 후드 | 에어프라이어 청소만 고르면 기본 자리 |
 | kitchen_table | 식탁 | 주방 바닥 청소만 고르면 기본 자리 |
 | bath_toilet | 변기 | 쓰레기통 비우기만 고르면 기본 자리 |
@@ -180,7 +180,7 @@
 
 ### chore_templates
 
-앱이 주는 기본 집안일 42개다(거실 19, 부엌 13, 화장실 10). 집안일마다 기본 주기와 기본 시간을 가진다. 온보딩(O-4)에서는 아무것도 체크돼 있지 않고, 사용자가 고르면 user_chores로 복사된다.
+앱이 주는 기본 집안일 41개다(거실 19, 부엌 12, 화장실 10). 집안일마다 기본 주기와 기본 시간을 가진다. 온보딩(O-4)에서는 아무것도 체크돼 있지 않고, 사용자가 고르면 user_chores로 복사된다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
@@ -188,7 +188,8 @@
 | zone_code | VARCHAR(20) | NOT NULL, FK zones | 이 집안일이 속한 구역 |
 | furniture_code | VARCHAR(30) | NULL, FK furniture | 관련 가구. 창문·바닥 청소처럼 가구가 없는 집안일은 NULL |
 | name | VARCHAR(30) | NOT NULL | 변기 청소 등 |
-| cycle_days | SMALLINT | NOT NULL, CHECK 1~90 | 기본 주기(일). 1이면 매일 하는 일이고 하루 상한에 세지 않는다 |
+| cycle_days | SMALLINT | NULL, CHECK 1~90 | 기본 주기(일). 1이면 매일 하는 일이고 하루 상한에 세지 않는다. 빨래 개기는 주기가 없어서 NULL |
+| follows_template_id | BIGINT | NULL, FK chore_templates | 먼저 끝내야 하는 집안일. 빨래 개기만 빨래 돌리기·널기를 가리킨다 |
 | base_minutes | SMALLINT | NOT NULL | 기본 시간(분) |
 | steps | TEXT[] | NOT NULL | 단계 문구 0~5개의 문자열 배열. 첫 값이 첫 동작 |
 | sort | SMALLINT | NOT NULL | 구역 안에서의 순서 |
@@ -198,7 +199,7 @@
 steps는 앱이 통째로 읽고, 서버가 안을 들여다보는 조회는 없다. 개수와 글자 수 규칙은 넣을 때 검사한다. 사용자가 고친 동작은 여기가 아니라 user_chores에 저장한다.
 
 ```json
-["변기에 세제 뿌리기", "변기 안쪽 솔로 문지르기", "변기 겉면 닦기", "물 내려 헹구기"]
+["변기에 세제 뿌리기", "변기 안쪽 솔로 문지르기", "변좌와 겉면 닦고 물 내리기"]
 ```
 
 ---
@@ -230,11 +231,11 @@ steps는 앱이 통째로 읽고, 서버가 안을 들여다보는 조회는 없
 | template_id | BIGINT | NULL, FK chore_templates | 직접 추가한 집안일은 NULL |
 | furniture_code | VARCHAR(30) | NULL, FK furniture | 관련 가구. 가구가 없거나 직접 추가한 집안일은 NULL |
 | name | VARCHAR(30) | NOT NULL |  |
-| cycle_days | SMALLINT | NOT NULL, CHECK 1~90 | 템플릿에서 복사, 사용자가 수정 가능. 1이면 매일 하는 일 |
+| cycle_days | SMALLINT | NULL, CHECK 1~90 | 템플릿에서 복사, 사용자가 수정 가능. 1이면 매일 하는 일. 빨래 개기는 NULL이고 고칠 수 없다 |
 | base_minutes | SMALLINT | NOT NULL | 템플릿에서 복사, 사용자가 수정 가능. 직접 추가하면 10 |
 | custom_steps | TEXT[] | NULL | 직접 추가한 집안일의 동작 0~5개. 첫 값이 첫 동작. 앱이 만든 집안일은 항상 NULL이고 템플릿의 steps를 쓴다 |
 | last_done_at | TIMESTAMP | NULL | NULL이면 한 번도 안 한 집안일 |
-| next_appear_on | DATE | NOT NULL | 다음 등장일. 온보딩에서 고르면 그날, 나중에 추가하거나 "방 다시 꾸미기"로 넣으면 그날 + 주기 |
+| next_appear_on | DATE | NULL | 다음 등장일. 빨래 개기가 널기를 기다리는 동안은 NULL. 온보딩에서 고르면 그날, 나중에 추가하거나 "방 다시 꾸미기"로 넣으면 그날 + 주기 |
 | woken_on | DATE | NULL | 마지막으로 깨어난 날. 오늘이면 오늘 깨어난 집안일 |
 | snoozed_until | DATE | NULL | 미루기. 집안일 하나 단위로 미루고, 이 날짜에 다시 깨어날 수 있다. 그 전에 집안일을 끝내면 비운다 |
 | deleted_at | TIMESTAMP | NULL | 삭제 시각. 지난 기록이 남아야 해서 행을 지우지 않는다 |
@@ -247,6 +248,19 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 ```json
 ["세제 뿌려 두기", "10분 뒤 닦아 내기", "마른 수건으로 물기 닦기"]
 ```
+
+### 빨래 개기
+
+빨래 돌리기·널기와 빨래 개기는 따로 기록한다. 개기는 주기가 없고 널기를 끝낸 다음 날 나타난다(12/25).
+
+| 언제 | 빨래 개기의 next_appear_on |
+| --- | --- |
+| 고름, 추가함 | NULL |
+| 널기를 끝냄 | NULL이면 다음 날. 이미 날짜가 있으면(아직 안 갬) 그대로 둔다 (제안) |
+| 개기를 끝냄 | NULL |
+| 널기를 되돌림 | 그 기록이 정한 날짜일 때만 NULL |
+
+널기를 고르거나 추가하면 개기도 함께 들어가고, 널기를 빼거나 삭제하면 개기도 함께 빠진다.
 
 ### 오늘 깨어날 집안일 고르기
 
@@ -527,7 +541,7 @@ daily의 문구에는 몬스터 하나와 그 집안일 이름을 넣는다. 첫
 | B | furniture | pos_x, pos_y 삭제, stand_order 추가 | 가구는 전부 고정이고 옮기지 않는다. 몬스터가 설 가구의 순서가 필요하다 |
 | B | chore_templates | steps를 JSON → TEXT[] | DB가 PostgreSQL이라 배열 타입을 쓴다 |
 | B | chore_templates | questions 삭제. 물어보기 질문 설명도 삭제 | 몬스터에게 물어보기(H-5)는 2차로 옮겼다 |
-| B | chore_templates | cycle_days에 1~90 제약. 16개 → 42개 | 주기 범위 확정, 기본 집안일 교체 |
+| B | chore_templates | cycle_days에 1~90 제약. 16개 → 41개. follows_template_id 추가 | 주기 범위 확정, 기본 집안일 교체 |
 | C | user_sections | user_rooms에서 이름 변경. room_code → section_code. 계정을 만들 때 3행을 넣는다 | 1차는 섹션 3개 고정이지만 나중에 늘릴 수 있게 남긴다 |
 | C | user_chores | spot_code → zone_code | 기획의 "구역(zone)"과 이름을 맞춘다 |
 | C | user_furniture | 삭제 (가구 배치 버전 2 설명도 삭제) | 가구 옮기기를 1차에서 뺐다 |

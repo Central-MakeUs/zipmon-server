@@ -5,6 +5,7 @@ export const CHORES_MESSAGE = {
   ALREADY_ADDED: '이미 내 집안일에 있습니다.',
   ALREADY_DONE_TODAY: '오늘 이미 끝낸 집안일입니다.',
   STEPS_NOT_EDITABLE: '기본 집안일의 동작은 바꿀 수 없습니다.',
+  CYCLE_NOT_EDITABLE: '이 집안일은 주기를 정할 수 없습니다.',
   INVALID_TEMPLATE_IDS: '고른 집안일 목록이 올바르지 않습니다.',
   INVALID_NAME: '집안일 이름은 1~30자로 입력해 주세요.',
   INVALID_ZONE: '구역을 골라 주세요.',

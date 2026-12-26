@@ -81,6 +81,7 @@ export class RecordsService {
   ): Promise<CreateRecordResponseDto> {
     /** 첫 처치·재운 시각·받은 시각에 모두 이 값을 적는다. 같은 요청이 다시 왔을 때 시각이 같은지로 처음 결과를 되살린다. */
     const doneAt = new Date();
+    const doneOn = getLocalDate(doneAt, user.timezone);
     const record = await manager.getRepository(ChoreRecordModel).save({
       ...values,
       userId: user.id,
@@ -93,13 +94,12 @@ export class RecordsService {
       { id: chore.id },
       {
         lastDoneAt: doneAt,
-        nextAppearOn: addDays(
-          getLocalDate(doneAt, user.timezone),
-          chore.cycleDays,
-        ),
+        nextAppearOn:
+          chore.cycleDays === null ? null : addDays(doneOn, chore.cycleDays),
         snoozedUntil: null,
       },
     );
+    await this.choresService.scheduleFollower(manager, chore, doneOn);
     if (user.firstKillAt === null) {
       await manager.update(UserModel, { id: user.id }, { firstKillAt: doneAt });
     }
@@ -201,6 +201,13 @@ export class RecordsService {
         lastDoneAt: previous?.doneAt ?? null,
         nextAppearOn: record.prevNextAppearOn ?? chore.nextAppearOn,
       },
+    );
+    await this.choresService.unscheduleFollower(
+      manager,
+      chore,
+      getLocalDate(record.doneAt, user.timezone),
+      previous?.doneAt ?? null,
+      user.timezone,
     );
     /** 남겨 두면 다음 처치가 첫 처치가 아니게 되어 알림 권한 요청(S-6)이 다시 뜨지 않는다. */
     const hasRecord = await this.choreRecordsService.existsRecord(

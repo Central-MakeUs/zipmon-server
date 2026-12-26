@@ -157,10 +157,16 @@ export const FURNITURE_SEEDS: Omit<FurnitureModel, 'zone'>[] = [
     standOrder: 1,
   },
   {
+    code: 'recycle_bin',
+    zoneCode: 'living_trash',
+    name: '분리수거함',
+    standOrder: 2,
+  },
+  {
     code: 'shoe_rack',
     zoneCode: 'living_trash',
     name: '신발장',
-    standOrder: 2,
+    standOrder: 3,
   },
   { code: 'plant', zoneCode: 'living_window', name: '화분', standOrder: null },
   { code: 'sink', zoneCode: 'kitchen_sink', name: '싱크대', standOrder: 1 },
@@ -172,16 +178,10 @@ export const FURNITURE_SEEDS: Omit<FurnitureModel, 'zone'>[] = [
     standOrder: 2,
   },
   {
-    code: 'recycle_bin',
-    zoneCode: 'kitchen_trash',
-    name: '분리수거함',
-    standOrder: 1,
-  },
-  {
     code: 'food_waste_bin',
     zoneCode: 'kitchen_trash',
     name: '음식물쓰레기통',
-    standOrder: 2,
+    standOrder: 1,
   },
   {
     code: 'stove',

@@ -17,7 +17,7 @@ describe('마스터 시드', () => {
     expect(SECTION_SEEDS).toHaveLength(3);
     expect(ZONE_SEEDS).toHaveLength(15);
     expect(FURNITURE_SEEDS).toHaveLength(26);
-    expect(CHORE_TEMPLATE_SEEDS).toHaveLength(42);
+    expect(CHORE_TEMPLATE_SEEDS).toHaveLength(41);
     expect(REWARD_ITEM_SEEDS).toHaveLength(2);
   });
 
@@ -27,18 +27,28 @@ describe('마스터 시드', () => {
         (chore) => sectionOf(chore.zoneCode) === sectionCode,
       ).length;
 
-    expect(['living', 'kitchen', 'bath'].map(countOf)).toEqual([19, 13, 10]);
+    expect(['living', 'kitchen', 'bath'].map(countOf)).toEqual([19, 12, 10]);
     expect(
       CHORE_TEMPLATE_SEEDS.reduce((sum, chore) => sum + chore.baseMinutes, 0),
-    ).toBe(458);
+    ).toBe(453);
   });
 
-  it('템플릿 id 는 1~42 가 한 번씩이다 — user_chores 가 가리키므로 바뀌면 안 된다', () => {
+  it('템플릿 id 는 뺀 6·18번을 빼고 1~43 이 한 번씩이다 — user_chores 가 가리키므로 바뀌면 안 된다', () => {
     const ids = CHORE_TEMPLATE_SEEDS.map((chore) => chore.id);
 
     expect([...ids].sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 42 }, (_, index) => index + 1),
+      Array.from({ length: 43 }, (_, index) => index + 1).filter(
+        (id) => id !== 6 && id !== 18,
+      ),
     );
+  });
+
+  it('단계 문구가 모두 있고, 주기가 없는 것은 앞 집안일이 있다', () => {
+    for (const chore of CHORE_TEMPLATE_SEEDS) {
+      expect(chore.steps).toHaveLength(3);
+      expect(chore.steps.every((step) => step.trim() !== '')).toBe(true);
+      expect(chore.cycleDays === null).toBe(chore.followsTemplateId !== null);
+    }
   });
 
   it('구역 안에서 집안일 순서가 겹치지 않는다', () => {

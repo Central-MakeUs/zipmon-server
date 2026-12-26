@@ -44,7 +44,12 @@ export function rankZones<T extends PickableChore>(
         isLeftOver(chore, today, timeZone),
       ),
       daysPast: Math.max(
-        ...zoneChores.map((chore) => getDaysBetween(chore.nextAppearOn, today)),
+        ...zoneChores.map((chore) =>
+          /** 등장일이 없는 것은 오늘 직접 깨운 집안일이다. */
+          chore.nextAppearOn === null
+            ? 0
+            : getDaysBetween(chore.nextAppearOn, today),
+        ),
       ),
       estimatedMinutes: zoneChores.reduce(
         (sum, chore) => sum + chore.estimatedMinutes,

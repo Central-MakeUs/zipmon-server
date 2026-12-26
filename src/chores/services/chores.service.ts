@@ -52,6 +52,7 @@ export class ChoresService {
         zoneCode: template.zoneCode,
         furnitureCode: template.furnitureCode,
         cycleDays: template.cycleDays,
+        followsTemplateId: template.followsTemplateId,
         baseMinutes: template.baseMinutes,
         steps: template.steps,
         sort: template.sort,
@@ -174,10 +175,16 @@ export class ChoresService {
         throw new BadRequestException(CHORES_MESSAGE.STEPS_NOT_EDITABLE);
       }
 
+      if (body.cycleDays != null && chore.cycleDays === null) {
+        throw new BadRequestException(CHORES_MESSAGE.CYCLE_NOT_EDITABLE);
+      }
+
       const cycleDays = body.cycleDays ?? chore.cycleDays;
       /** 한 번도 안 한 집안일은 셀 기준이 없어서 등장일을 그대로 둔다. */
       const nextAppearOn =
-        cycleDays !== chore.cycleDays && chore.lastDoneAt !== null
+        cycleDays !== null &&
+        cycleDays !== chore.cycleDays &&
+        chore.lastDoneAt !== null
           ? addDays(getLocalDate(chore.lastDoneAt, user.timezone), cycleDays)
           : chore.nextAppearOn;
       const steps = body.steps ?? chore.customSteps ?? [];
@@ -200,11 +207,59 @@ export class ChoresService {
   }
 
   async deleteChore(id: number, userId: number): Promise<void> {
-    await this.getChore(id, userId);
+    await this.dataSource.transaction(async (manager) => {
+      await this.usersService.getUserForUpdate(manager, userId);
+      const chore = await this.getChore(id, userId, manager);
+      /** 앞 집안일이 없으면 다시 나타날 수 없어서 함께 지운다. */
+      const follower = await this.findFollower(chore, manager);
 
-    await this.userChoresRepository.updateByIds([id], {
-      deletedAt: new Date(),
+      await this.userChoresRepository.updateByIds(
+        follower ? [id, follower.id] : [id],
+        { deletedAt: new Date() },
+        manager,
+      );
     });
+  }
+
+  /** 앞 집안일을 끝냈을 때 부른다. 이미 나타날 날이 있으면 그대로 둔다 — 아직 안 갠 빨래가 밀린 것이다. */
+  async scheduleFollower(
+    manager: EntityManager,
+    chore: UserChoreModel,
+    doneOn: string,
+  ): Promise<void> {
+    const follower = await this.findFollower(chore, manager);
+    if (!follower || follower.nextAppearOn !== null) return;
+
+    await this.userChoresRepository.updateByIds(
+      [follower.id],
+      { nextAppearOn: addDays(doneOn, 1) },
+      manager,
+    );
+  }
+
+  /** 앞 집안일의 기록을 지운 뒤에 부른다. 그 기록이 정한 등장일일 때만 비운다. */
+  async unscheduleFollower(
+    manager: EntityManager,
+    chore: UserChoreModel,
+    doneOn: string,
+    previousDoneAt: Date | null,
+    timeZone: string,
+  ): Promise<void> {
+    const follower = await this.findFollower(chore, manager);
+    if (!follower || follower.nextAppearOn !== addDays(doneOn, 1)) return;
+
+    /** 같은 날 먼저 끝낸 것이 있고 그 뒤로 뒤 집안일을 안 했으면, 등장일은 먼저 끝낸 쪽이 정한 것이다. */
+    const isSetByPrevious =
+      previousDoneAt !== null &&
+      getLocalDate(previousDoneAt, timeZone) === doneOn &&
+      (follower.lastDoneAt === null || follower.lastDoneAt < previousDoneAt);
+    if (isSetByPrevious) return;
+
+    await this.userChoresRepository.updateByIds(
+      [follower.id],
+      { nextAppearOn: null },
+      manager,
+    );
   }
 
   async snoozeChore(
@@ -231,6 +286,19 @@ export class ChoresService {
     await this.userChoresRepository.updateByIds([id], { snoozedUntil: null });
 
     return { id, snoozedUntil: null };
+  }
+
+  private async findFollower(
+    chore: UserChoreModel,
+    manager: EntityManager,
+  ): Promise<UserChoreModel | null> {
+    if (chore.templateId === null) return null;
+
+    return this.userChoresRepository.findFollower(
+      chore.userId,
+      chore.templateId,
+      manager,
+    );
   }
 
   private toChoreResponse(

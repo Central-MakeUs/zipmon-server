@@ -93,11 +93,14 @@ export class ChoreRecordsService {
 
     return new Map(
       records.map((record) => {
+        const chore = choreMap.get(record.userChoreId);
+        /** 앞 집안일을 끝내야 날짜가 정해지는 집안일은 끝낸 때에 다음 등장일이 없다. */
+        if (chore?.cycleDays === null) return [record.id, null];
+
         if (followingMap.has(record.id)) {
           return [record.id, followingMap.get(record.id) ?? null];
         }
 
-        const chore = choreMap.get(record.userChoreId);
         return [
           record.id,
           chore && chore.deletedAt === null ? chore.nextAppearOn : null,

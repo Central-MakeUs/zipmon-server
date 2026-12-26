@@ -25,7 +25,7 @@ export interface ChoreState {
   isAwake: boolean;
   /** `overdue` 일 때만 값이 있다. */
   overdueDays: number;
-  /** 다음 등장일에서 지난 날. 한 번도 안 한 집안일도 센다. 아직 안 됐으면 음수다. */
+  /** 다음 등장일에서 지난 날. 한 번도 안 한 집안일도 센다. 아직 안 됐으면 음수고, 등장일이 없으면 0이다. */
   daysPast: number;
   isDoneToday: boolean;
 }
@@ -36,7 +36,8 @@ export function getChoreState(
   today: string,
   timeZone: string,
 ): ChoreState {
-  const daysPast = getDaysBetween(chore.nextAppearOn, today);
+  const daysPast =
+    chore.nextAppearOn === null ? 0 : getDaysBetween(chore.nextAppearOn, today);
   const isDoneToday =
     chore.lastDoneAt !== null &&
     getLocalDate(chore.lastDoneAt, timeZone) === today;
@@ -59,11 +60,17 @@ export function getChoreState(
 
 /** 할 때가 됐는지. 깨어 있는지와는 다르다 — 하루 5구역에 못 들면 할 때가 돼도 잔다. */
 export function isDue(chore: ChoreDates, today: string): boolean {
-  return chore.nextAppearOn <= today && !isSnoozed(chore, today);
+  return (
+    chore.nextAppearOn !== null &&
+    chore.nextAppearOn <= today &&
+    !isSnoozed(chore, today)
+  );
 }
 
-/** 자고 있는 집안일이 깨어날 날. 할 때가 됐는데 오늘 못 깨어난 것은 내일로 본다. */
-export function getWakeOn(chore: ChoreDates, today: string): string {
+/** 자고 있는 집안일이 깨어날 날. 할 때가 됐는데 오늘 못 깨어난 것은 내일로 본다. 등장일이 없으면 null 이다. */
+export function getWakeOn(chore: ChoreDates, today: string): string | null {
+  if (chore.nextAppearOn === null) return null;
+
   const wakeOn =
     chore.snoozedUntil !== null && chore.snoozedUntil > chore.nextAppearOn
       ? chore.snoozedUntil

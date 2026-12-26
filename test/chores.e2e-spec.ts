@@ -40,11 +40,11 @@ describe('chores (e2e)', () => {
       source: 'already_done',
     });
 
-  it('기본 집안일 42개를 로그인 없이 주고, 바뀌지 않았으면 304 다', async () => {
+  it('기본 집안일 41개를 로그인 없이 주고, 바뀌지 않았으면 304 다', async () => {
     const path = '/api/v1/chore-templates';
     const first = await request(app.getHttpServer()).get(path).expect(200);
 
-    expect(first.body.data.choreTemplates).toHaveLength(42);
+    expect(first.body.data.choreTemplates).toHaveLength(41);
     await request(app.getHttpServer())
       .get(path)
       .set('If-None-Match', first.headers.etag)
@@ -101,20 +101,24 @@ describe('chores (e2e)', () => {
         estimatedMinutes: 10,
         estimateBasis: 'base',
         lastDurationSec: null,
-        steps: [],
+        steps: [
+          '변기에 세제 뿌리기',
+          '변기 안쪽 솔로 문지르기',
+          '변좌와 겉면 닦고 물 내리기',
+        ],
       });
     });
 
     it('하루 5구역까지만 깨우고, 끝내도 여섯 번째가 깨어나지 않는다', async () => {
-      const idOf = await user.select(2, 1, 6, 8, 5, 13, 31, 19, 14);
+      const idOf = await user.select(2, 1, 4, 8, 5, 13, 31, 19, 14);
       const first = await getToday();
       /** 예상 시간이 짧은 구역부터 다섯. 매일 하는 침대 정리·설거지는 세지 않는다. */
       expect(namesOf(first).sort()).toEqual(
         [
           '책상 닦기',
-          '베개커버 빨래',
+          '빨래 돌리기·널기',
           '화장대 정리',
-          '일반 쓰레기',
+          '일반 쓰레기 버리기',
           '변기 청소',
           '설거지',
           '침대 정리',
@@ -130,7 +134,7 @@ describe('chores (e2e)', () => {
       setNow('2026-12-24T00:00:00Z');
       const nextDay = namesOf(await getToday());
       expect(nextDay).toEqual(
-        expect.arrayContaining(['베개커버 빨래', '변기 청소', '바닥 청소']),
+        expect.arrayContaining(['빨래 돌리기·널기', '변기 청소', '바닥 청소']),
       );
       expect(nextDay).not.toContain('창문·창틀 닦기');
     });
@@ -176,7 +180,7 @@ describe('chores (e2e)', () => {
     });
 
     it('동시에 불러도 같은 답이다', async () => {
-      await user.select(2, 1, 6, 8, 5, 13, 31);
+      await user.select(2, 1, 4, 8, 5, 13, 31);
 
       const responses = await Promise.all(
         Array.from({ length: 6 }, () => getToday()),
@@ -363,6 +367,123 @@ describe('chores (e2e)', () => {
       ];
 
       expect(responses.map(({ status }) => status)).toEqual(Array(7).fill(404));
+    });
+  });
+
+  describe('빨래 개기', () => {
+    const HANG = 4;
+    const FOLD = 43;
+    const getChore = async (id: number): Promise<Data> => {
+      const { data } = await user.call('get', `/chores/${id}`);
+
+      return data;
+    };
+
+    it('널기를 고르면 함께 고른 것이 되고, 널기를 끝낸 다음 날 깨어난다', async () => {
+      const idOf = await user.select(HANG);
+      const waiting = await getChore(idOf(FOLD));
+      expect(waiting).toMatchObject({
+        status: 'asleep',
+        cycleDays: null,
+        nextAppearOn: null,
+      });
+      expect(namesOf(await getToday())).toEqual(['빨래 돌리기·널기']);
+
+      await finish(idOf(HANG));
+      const evening = await getToday();
+      expect(evening).toMatchObject({
+        todoCount: 0,
+        nextWake: { name: '빨래 개기', wakeOn: '2026-12-24' },
+      });
+
+      setNow('2026-12-24T00:00:00Z');
+      expect(namesOf(await getToday())).toEqual(['빨래 개기']);
+      const folded = await finish(idOf(FOLD));
+      expect(folded.data.nextAppearOn).toBeNull();
+      expect((await getChore(idOf(FOLD))).nextAppearOn).toBeNull();
+
+      await user.call('delete', `/records/${folded.data.recordId}`);
+      expect((await getChore(idOf(FOLD))).nextAppearOn).toBe('2026-12-24');
+    });
+
+    it('안 갰는데 다시 널면 날짜가 그대로고, 널기를 되돌리면 그 기록이 정한 날짜만 지운다', async () => {
+      const idOf = await user.select(HANG);
+      const first = await finish(idOf(HANG));
+      setNow('2026-12-23T01:00:00Z');
+      const sameDay = await finish(idOf(HANG));
+      setNow('2026-12-28T00:00:00Z');
+      const later = await finish(idOf(HANG));
+      const foldDate = async () => (await getChore(idOf(FOLD))).nextAppearOn;
+      expect(await foldDate()).toBe('2026-12-24');
+
+      await user.call('delete', `/records/${later.data.recordId}`);
+      expect(await foldDate()).toBe('2026-12-24');
+      await user.call('delete', `/records/${sameDay.data.recordId}`);
+      expect(await foldDate()).toBe('2026-12-24');
+      await user.call('delete', `/records/${first.data.recordId}`);
+      expect(await foldDate()).toBeNull();
+    });
+
+    it('대청소에서 널기를 체크하고 취소해도 똑같다', async () => {
+      const idOf = await user.select(HANG);
+      const { data: cleaning } = await user.call('post', '/cleanings', {
+        choreIds: [idOf(HANG)],
+      });
+      const path = `/cleanings/${cleaning.id}/checks/${idOf(HANG)}`;
+
+      await user.call('put', path);
+      expect((await getChore(idOf(FOLD))).nextAppearOn).toBe('2026-12-24');
+      await user.call('delete', path);
+      expect((await getChore(idOf(FOLD))).nextAppearOn).toBeNull();
+    });
+
+    it('고르기는 널기를 따라가고, 같은 목록을 다시 보내도 같다', async () => {
+      const put = (templateIds: number[]) =>
+        user.call('put', '/chores/selection', { templateIds });
+
+      expect((await put([HANG])).data.choreCount).toBe(2);
+      expect((await put([HANG])).data.choreCount).toBe(2);
+      expect((await put([HANG, FOLD])).data.choreCount).toBe(2);
+      expect((await put([FOLD, 31])).data.choreCount).toBe(1);
+    });
+
+    it('추천에서 널기를 추가하거나 삭제하면 개기도 따라간다', async () => {
+      const listOf = async () => {
+        const { data } = await user.call('get', '/chores');
+
+        return (data.chores as { templateId: number }[]).map(
+          (chore) => chore.templateId,
+        );
+      };
+      const { data: hang } = await user.call('post', '/chores', {
+        templateId: HANG,
+      });
+      expect(await listOf()).toEqual([HANG, FOLD]);
+
+      await user.call('delete', `/chores/${hang.id}`);
+      expect(await listOf()).toEqual([]);
+      await user.call('post', '/chores', { templateId: HANG });
+      expect(await listOf()).toEqual([HANG, FOLD]);
+    });
+
+    it('직접 깨울 수 있고, 주기는 정할 수 없다', async () => {
+      const idOf = await user.select(HANG);
+      await getToday();
+
+      const woken = await user.call('post', `/chores/${idOf(FOLD)}/wake`);
+      expect(woken).toMatchObject({ status: 200, data: { overdueDays: 0 } });
+      expect((await getToday()).todoCount).toBe(2);
+      const patched = await user.call('patch', `/chores/${idOf(FOLD)}`, {
+        cycleDays: 3,
+      });
+      expect(patched.status).toBe(400);
+      const renamed = await user.call('patch', `/chores/${idOf(FOLD)}`, {
+        name: '수건 개기',
+      });
+      expect(renamed.data).toMatchObject({
+        name: '수건 개기',
+        cycleDays: null,
+      });
     });
   });
 

@@ -17,7 +17,7 @@ import {
 
 /**
  * 마스터 테이블 6개를 시드 값으로 맞춘다. 있으면 갱신하고 없으면 넣으므로 여러 번 돌려도 된다.
- * 시드에서 뺀 행은 지우지 않는다 — `user_chores`·`user_rewards` 가 가리키고 있을 수 있다.
+ * 시드에서 뺀 행은 지우지 않는다 — `user_chores`·`user_rewards` 가 가리키고 있을 수 있어서 마이그레이션으로 지운다.
  */
 export async function runSeed(dataSource: DataSource): Promise<void> {
   await dataSource.transaction(async (manager) => {
@@ -38,6 +38,7 @@ export async function runSeed(dataSource: DataSource): Promise<void> {
         'furnitureCode',
         'name',
         'cycleDays',
+        'followsTemplateId',
         'baseMinutes',
         'steps',
         'sort',
@@ -49,6 +50,7 @@ export async function runSeed(dataSource: DataSource): Promise<void> {
           'furniture_code',
           'name',
           'cycle_days',
+          'follows_template_id',
           'base_minutes',
           'steps',
           'sort',

@@ -60,8 +60,9 @@ export class UserChoreModel extends BaseModel {
   @Column({ type: 'varchar', length: 30 })
   name: string;
 
-  @Column({ type: 'smallint' })
-  cycleDays: number;
+  /** null 이면 주기가 없고 앞 집안일(`template.followsTemplateId`)을 끝낸 다음 날 나타난다. */
+  @Column({ type: 'smallint', nullable: true })
+  cycleDays: number | null;
 
   @Column({ type: 'smallint' })
   baseMinutes: number;
@@ -73,9 +74,9 @@ export class UserChoreModel extends BaseModel {
   @Column({ type: 'timestamptz', nullable: true })
   lastDoneAt: Date | null;
 
-  /** 사용자의 현지 날짜(YYYY-MM-DD). 미뤘다가 다시 깨어나도 밀린 날은 이 날짜부터 센다. */
-  @Column({ type: 'date' })
-  nextAppearOn: string;
+  /** 사용자의 현지 날짜(YYYY-MM-DD). 미뤘다가 다시 깨어나도 밀린 날은 이 날짜부터 센다. null 이면 앞 집안일을 끝내기를 기다린다. */
+  @Column({ type: 'date', nullable: true })
+  nextAppearOn: string | null;
 
   /**
    * 마지막으로 깨어난 날. 하루 상한은 하루에 한 번만 고르고 여기 적어 둔다 —

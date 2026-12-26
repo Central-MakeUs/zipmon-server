@@ -53,6 +53,17 @@ export class UserChoresRepository {
     });
   }
 
+  /** 그 기본 집안일을 끝내야 나타나는 내 집안일. */
+  async findFollower(
+    userId: number,
+    templateId: number,
+    manager: EntityManager,
+  ): Promise<UserChoreModel | null> {
+    return this.repositoryOf(manager).findOne({
+      where: { userId, template: { followsTemplateId: templateId } },
+    });
+  }
+
   /** 기본 집안일에서 온 것만. */
   async findFromTemplatesWithDeleted(
     userId: number,

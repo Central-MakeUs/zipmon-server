@@ -105,22 +105,29 @@ export class TodayChoresService {
     });
 
     let nextWake: NextWakeResponseDto | null = null;
-    if (awakeChores.length === 0 && chores.length > 0) {
-      const [next] = chores
-        .map((item) => ({ ...item, wakeOn: getWakeOn(item.chore, today) }))
+    if (awakeChores.length === 0) {
+      const next = chores
+        .flatMap((item) => {
+          const wakeOn = getWakeOn(item.chore, today);
+
+          return wakeOn === null ? [] : [{ ...item, wakeOn }];
+        })
         .sort(
           (a, b) =>
             a.wakeOn.localeCompare(b.wakeOn) ||
             orderOf(a.chore.zoneCode) - orderOf(b.chore.zoneCode) ||
             a.chore.id - b.chore.id,
-        );
-      nextWake = {
-        id: next.chore.id,
-        name: next.chore.name,
-        zoneCode: next.chore.zoneCode,
-        wakeOn: next.wakeOn,
-        estimatedMinutes: next.estimate.estimatedMinutes,
-      };
+        )
+        .at(0);
+      nextWake = next
+        ? {
+            id: next.chore.id,
+            name: next.chore.name,
+            zoneCode: next.chore.zoneCode,
+            wakeOn: next.wakeOn,
+            estimatedMinutes: next.estimate.estimatedMinutes,
+          }
+        : null;
     }
 
     return {

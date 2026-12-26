@@ -26,8 +26,17 @@ export class ChoreTemplateModel extends BaseModel {
   @Column({ type: 'varchar', length: 30 })
   name: string;
 
-  @Column({ type: 'smallint' })
-  cycleDays: number;
+  /** null 이면 주기가 없고 `followsTemplateId` 의 집안일을 끝낸 다음 날 나타난다. */
+  @Column({ type: 'smallint', nullable: true })
+  cycleDays: number | null;
+
+  /** 먼저 끝내야 하는 앞 집안일(빨래 개기 → 빨래 돌리기·널기). 앞 집안일을 고르면 이 집안일도 함께 고른 것이 된다. */
+  @ManyToOne(() => ChoreTemplateModel, { nullable: true })
+  @JoinColumn({ name: 'follows_template_id' })
+  followsTemplate: ChoreTemplateModel | null;
+
+  @Column({ type: 'int', nullable: true })
+  followsTemplateId: number | null;
 
   @Column({ type: 'smallint' })
   baseMinutes: number;

@@ -50,7 +50,7 @@
   "weekEnd": "2026-12-27",
   "cells": [
     { "cellNo": 1, "choreName": "설거지", "doneOn": "2026-12-21" },
-    { "cellNo": 2, "choreName": "베개커버", "doneOn": "2026-12-21" }
+    { "cellNo": 2, "choreName": "빨래 돌리기·널기", "doneOn": "2026-12-21" }
   ]
 }
 ```
