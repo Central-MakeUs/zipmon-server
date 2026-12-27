@@ -17,12 +17,11 @@ export class ChoreTemplatesRepository {
     });
   }
 
-  /** 준 id 의 집안일과, 그것을 끝내야 나타나는 집안일. */
-  async findByIdsWithFollowers(ids: number[]): Promise<ChoreTemplateModel[]> {
+  async findByIds(ids: number[]): Promise<ChoreTemplateModel[]> {
     if (ids.length === 0) return [];
 
     return this.choreTemplatesRepository.find({
-      where: [{ id: In(ids) }, { followsTemplateId: In(ids) }],
+      where: { id: In(ids) },
       order: { id: 'ASC' },
     });
   }

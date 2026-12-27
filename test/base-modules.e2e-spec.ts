@@ -218,7 +218,7 @@ describe('users · notifications · sections · rewards (e2e)', () => {
       const { sections } = data as {
         sections: {
           code: string;
-          zones: { code: string; furniture: object[] }[];
+          zones: { code: string; monsterDesign: string; furniture: object[] }[];
         }[];
       };
       const zones = sections.flatMap((section) => section.zones);
@@ -228,6 +228,10 @@ describe('users · notifications · sections · rewards (e2e)', () => {
         'kitchen',
         'bath',
       ]);
+      for (const section of sections) {
+        const designs = section.zones.map((zone) => zone.monsterDesign);
+        expect([...new Set(designs)]).toEqual(['a', 'b']);
+      }
       /** 앱은 받은 순서대로 그리므로 구역도 시드의 순서와 같아야 한다. */
       expect(zones.map((zone) => zone.code)).toEqual(
         sections.flatMap((section) =>

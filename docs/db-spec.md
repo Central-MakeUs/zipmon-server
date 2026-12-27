@@ -13,9 +13,9 @@
 | A. 계정 | refresh_tokens | 로그인을 유지하는 재발급 토큰 |
 | B. 마스터 | sections | 섹션(거실, 부엌, 화장실)과 섹션의 몬스터 종류 |
 | B. 마스터 | monster_types | 섹션의 몬스터 종류와 이름 |
-| B. 마스터 | zones | 섹션 안의 구역 15개, 구역의 몬스터 색 |
+| B. 마스터 | zones | 섹션 안의 구역 15개, 구역의 몬스터 디자인과 색 |
 | B. 마스터 | furniture | 집안일과 연결된 가구, 몬스터가 설 순서 |
-| B. 마스터 | chore_templates | 기본 집안일 41개, 기본 주기, 기본 시간, 단계 |
+| B. 마스터 | chore_templates | 기본 집안일 42개, 기본 주기, 기본 시간, 단계 |
 | C. 내 방과 집안일 | user_sections | 사용자가 가진 섹션 |
 | C. 내 방과 집안일 | user_chores | 사용자의 집안일, 주기, 다음 등장일 |
 | C. 내 방과 집안일 | chore_records | 처치 기록 |
@@ -25,7 +25,7 @@
 | E. 큰 몬스터와 보상 | user_rewards | 선반에 놓인 기념품 |
 | F. 알림 | push_logs | 보낸 알림 기록 |
 
-테이블 없이 계산하는 것: 몬스터 상태(구역 단위), 하루 5마리, 예상 시간, 대청소에서 한 것과 보상, 큰 몬스터의 남은 칸, 화분 단계, 일요일 카드.
+테이블 없이 계산하는 것: 몬스터 상태(구역 단위), 하루 5마리, 예상 시간, 대청소에서 한 것과 보상, 큰 몬스터의 남은 칸, 화분 단계와 선반으로 간 꽃, 일요일 카드.
 
 ---
 
@@ -91,7 +91,7 @@
 
 ## 명세 B. 마스터
 
-앱이 미리 넣어 두는 기준 데이터 5개 테이블이다. 사용자는 읽기만 한다. 시드 스크립트로 넣고 고치며, 관리자 API는 없다. 섹션 → 구역 → 가구·집안일 순으로 속한다. 몬스터 종류는 섹션이, 색은 구역이 정한다.
+앱이 미리 넣어 두는 기준 데이터 5개 테이블이다. 사용자는 읽기만 한다. 시드 스크립트로 넣고 고치며, 관리자 API는 없다. 섹션 → 구역 → 가구·집안일 순으로 속한다. 섹션 대표 몬스터는 섹션이, 구역 몬스터의 디자인과 색은 구역이 정한다.
 
 ### sections
 
@@ -106,7 +106,7 @@
 
 ### monster_types
 
-몬스터 종류의 룩업 테이블이다. 한 섹션 안의 몬스터는 모양이 같고 색만 다르다. 섹션마다 하나인 대표 몬스터도 같은 종류라서 따로 저장하지 않는다.
+섹션 몬스터의 룩업 테이블이다. 디자인은 모두 10개다: 섹션 대표 3, 구역 몬스터 6(섹션마다 a·b), 보스 1. 대표는 섹션마다 하나라 섹션으로 알 수 있고, 구역 몬스터의 a·b는 zones.monster_design에 있다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
@@ -122,28 +122,29 @@
 | code | VARCHAR(20) | PK | living_desk / kitchen_sink / bath_toilet 등 |
 | section_code | VARCHAR(20) | NOT NULL, FK sections | 이 구역이 있는 섹션 |
 | name | VARCHAR(20) | NOT NULL | 화면에 보이는 이름. 집안일 추가에서 구역을 고를 때 쓴다 |
+| monster_design | VARCHAR(10) | NOT NULL | 이 구역 몬스터의 디자인. a / b |
 | monster_color | VARCHAR(20) | NOT NULL | 이 구역 몬스터의 색. 섹션당 3색을 구역 순서대로 반복한다 |
 | sort | SMALLINT | NOT NULL | 섹션 안에서 구역을 보여 주는 순서. 하루 5마리 상한에서 동점일 때도 이 순서를 쓴다 |
 
-들어가는 값은 아래 15행이다. 색은 기획의 임시 값이다.
+들어가는 값은 아래 15행이다. 디자인 배정과 색은 시트의 제안 값이다.
 
-| code | section_code | name | monster_color | sort |
-| --- | --- | --- | --- | --- |
-| living_desk | living | 책상·책장 | taupe (회갈색) | 1 |
-| living_floor | living | 바닥·소파 | yellow (노랑) | 2 |
-| living_bed | living | 침대·세탁 | skyblue (하늘색) | 3 |
-| living_closet | living | 옷장·화장대 | taupe (회갈색) | 4 |
-| living_trash | living | 쓰레기·현관 | yellow (노랑) | 5 |
-| living_window | living | 창가 | skyblue (하늘색) | 6 |
-| kitchen_sink | kitchen | 싱크대 | orange (주황) | 1 |
-| kitchen_fridge | kitchen | 냉장고·수납 | cream (크림) | 2 |
-| kitchen_trash | kitchen | 쓰레기 | lime (연두) | 3 |
-| kitchen_stove | kitchen | 레인지 | orange (주황) | 4 |
-| kitchen_table | kitchen | 식탁·바닥 | cream (크림) | 5 |
-| bath_toilet | bath | 변기 | aqua (하늘 파랑) | 1 |
-| bath_basin | bath | 세면대 | mint (민트) | 2 |
-| bath_shower | bath | 샤워실 | purple (보라) | 3 |
-| bath_floor | bath | 바닥 | aqua (하늘 파랑) | 4 |
+| code | section_code | name | monster_design | monster_color | sort |
+| --- | --- | --- | --- | --- | --- |
+| living_desk | living | 책상·책장 | a | taupe (회갈색) | 1 |
+| living_floor | living | 바닥·소파 | b | yellow (노랑) | 2 |
+| living_bed | living | 침대·세탁 | a | skyblue (하늘색) | 3 |
+| living_closet | living | 옷장·화장대 | b | taupe (회갈색) | 4 |
+| living_trash | living | 쓰레기·현관 | a | yellow (노랑) | 5 |
+| living_window | living | 창가 | b | skyblue (하늘색) | 6 |
+| kitchen_sink | kitchen | 싱크대 | a | orange (주황) | 1 |
+| kitchen_fridge | kitchen | 냉장고·수납 | b | cream (크림) | 2 |
+| kitchen_trash | kitchen | 쓰레기 | a | lime (연두) | 3 |
+| kitchen_stove | kitchen | 레인지 | b | orange (주황) | 4 |
+| kitchen_table | kitchen | 식탁·바닥 | a | cream (크림) | 5 |
+| bath_toilet | bath | 변기 | a | aqua (하늘 파랑) | 1 |
+| bath_basin | bath | 세면대 | b | mint (민트) | 2 |
+| bath_shower | bath | 샤워실 | a | purple (보라) | 3 |
+| bath_floor | bath | 바닥 | b | aqua (하늘 파랑) | 4 |
 
 ### furniture
 
@@ -180,7 +181,7 @@
 
 ### chore_templates
 
-앱이 주는 기본 집안일 41개다(거실 19, 부엌 12, 화장실 10). 집안일마다 기본 주기와 기본 시간을 가진다. 온보딩(O-4)에서는 아무것도 체크돼 있지 않고, 사용자가 고르면 user_chores로 복사된다.
+앱이 주는 기본 집안일 42개다(거실 20, 부엌 12, 화장실 10). 집안일마다 기본 주기와 기본 시간을 가진다. 온보딩(O-4)에서는 아무것도 체크돼 있지 않고, 사용자가 고르면 user_chores로 복사된다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
@@ -189,7 +190,7 @@
 | furniture_code | VARCHAR(30) | NULL, FK furniture | 관련 가구. 창문·바닥 청소처럼 가구가 없는 집안일은 NULL |
 | name | VARCHAR(30) | NOT NULL | 변기 청소 등 |
 | cycle_days | SMALLINT | NULL, CHECK 1~90 | 기본 주기(일). 1이면 매일 하는 일이고 하루 상한에 세지 않는다. 빨래 개기는 주기가 없어서 NULL |
-| follows_template_id | BIGINT | NULL, FK chore_templates | 먼저 끝내야 하는 집안일. 빨래 개기만 빨래 돌리기·널기를 가리킨다 |
+| follows_template_id | BIGINT | NULL, FK chore_templates | 먼저 끝내야 하는 집안일. 빨래 개기만 빨래 널기를 가리킨다 |
 | base_minutes | SMALLINT | NOT NULL | 기본 시간(분) |
 | steps | TEXT[] | NOT NULL | 단계 문구 0~5개의 문자열 배열. 첫 값이 첫 동작 |
 | sort | SMALLINT | NOT NULL | 구역 안에서의 순서 |
@@ -249,9 +250,22 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 ["세제 뿌려 두기", "10분 뒤 닦아 내기", "마른 수건으로 물기 닦기"]
 ```
 
-### 빨래 개기
+### 빨래
 
-빨래 돌리기·널기와 빨래 개기는 따로 기록한다. 개기는 주기가 없고 널기를 끝낸 다음 날 나타난다(12/25).
+빨래는 돌리기(44), 널기(4), 개기(43) 3개이고 따로 기록한다(12/27). 하나를 고르거나 추가하면 셋이 함께 들어가고, 하나를 빼거나 삭제하면 셋이 함께 빠진다.
+
+돌리기와 널기는 같은 날 깨어난다. 둘의 다음 등장일은 널기를 끝낸 날부터 센다.
+
+| 언제 | 돌리기와 널기 |
+| --- | --- |
+| 돌리기를 끝냄 | 널기는 그대로 남는다. 미뤄 뒀으면 푼다 |
+| 널기를 끝냄 | 둘 다 끝낸 날 + 주기. 돌리기를 안 적었어도 같다 |
+| 널기를 되돌림 | 널기는 처치 직전 값. 돌리기는 돌리고 아직 안 넌 것이면 돌린 날 + 주기, 아니면 널기와 같은 날 |
+| 돌리기를 되돌림 | 처치 직전 값. 그날이나 그 뒤에 널었으면 널기와 같은 날 |
+| 한쪽을 미루거나 직접 깨움 | 다른 쪽도 같다 |
+| 한쪽의 주기를 바꿈 | 다른 쪽도 같다. 돌리고 아직 안 널었으면 널기의 등장일은 그대로 둔다 |
+
+개기는 주기가 없고 널기를 끝낸 다음 날 나타난다(12/25).
 
 | 언제 | 빨래 개기의 next_appear_on |
 | --- | --- |
@@ -259,8 +273,6 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 | 널기를 끝냄 | NULL이면 다음 날. 이미 날짜가 있으면(아직 안 갬) 그대로 둔다 (제안) |
 | 개기를 끝냄 | NULL |
 | 널기를 되돌림 | 그 기록이 정한 날짜일 때만 NULL |
-
-널기를 고르거나 추가하면 개기도 함께 들어가고, 널기를 빼거나 삭제하면 개기도 함께 빠진다.
 
 ### 오늘 깨어날 집안일 고르기
 
@@ -286,7 +298,7 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 
 ### 몬스터 상태 계산
 
-구역 하나가 몬스터 한 마리다. 종류는 sections.monster_type_code, 색은 zones.monster_color가 정한다. 상태는 저장하지 않고 두 단계로 계산한다.
+구역 하나가 몬스터 한 마리다. 디자인은 zones.monster_design, 색은 zones.monster_color가 정한다. 상태는 저장하지 않고 두 단계로 계산한다.
 
 "깨어 있는 집안일"은 woken_on이 오늘이고, 오늘 아직 하지 않았고, 미루지 않았고, 삭제되지 않은 user_chores다.
 
@@ -386,7 +398,7 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 
 ### weekly_bosses
 
-사용자의 한 주 큰 몬스터 한 마리다. 그 주에 처음 앱을 열 때 만든다. 앱을 켠 채 월요일이 되는 경우가 있어, 처치를 기록할 때 이번 주 행이 없으면 그때도 만든다.
+사용자의 한 주 큰 몬스터 한 마리다. 온보딩을 끝낸 주에는 없고, 다음 월요일에 처음 나온다. 첫 주는 users.onboarded_at의 현지 날짜로 정한다. 그 뒤로는 그 주에 처음 앱을 열 때 만든다. 앱을 켠 채 월요일이 되는 경우가 있어, 처치를 기록할 때 이번 주 행이 없으면 그때도 만든다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
@@ -425,13 +437,13 @@ expired는 다음 주 큰 몬스터를 만들 때 지난주 것이 active로 남
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
-| code | VARCHAR(30) | PK | small_trophy / deep_cleaning_trophy |
-| kind | VARCHAR(20) | NOT NULL | weekly_trophy(큰 몬스터) / deep_cleaning_trophy(혼자 대청소) |
-| name | VARCHAR(30) | NOT NULL | 작은 트로피, 대청소 트로피 |
+| code | VARCHAR(30) | PK | small_trophy / deep_cleaning_trophy / tulip / sunflower / daisy |
+| kind | VARCHAR(20) | NOT NULL | weekly_trophy(큰 몬스터) / deep_cleaning_trophy(혼자 대청소) / flower(화분) |
+| name | VARCHAR(30) | NOT NULL | 작은 트로피, 대청소 트로피, 튤립 화분, 해바라기 화분, 데이지 화분 |
 
 ### user_rewards
 
-사용자가 받은 기념품이다. 큰 몬스터 기념품은 한 주에 한 번, 대청소 기념품은 한 달에 한 번 받는다. 선반(R-2)에는 종류마다 하나만 놓고 행 수를 "×3"처럼 보여 주므로 자리를 저장하지 않는다. 트로피는 매주 같은 모양이다.
+사용자가 받은 기념품이다. 큰 몬스터 기념품은 한 주에 한 번, 대청소 기념품은 한 달에 한 번 받는다. 선반(R-2)에는 종류마다 하나만 놓고 행 수를 "×3"처럼 보여 주므로 자리를 저장하지 않는다. 트로피는 매주 같은 모양이다. 꽃은 여기에 넣지 않고 처치 기록에서 계산한다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
@@ -447,8 +459,10 @@ expired는 다음 주 큰 몬스터를 만들 때 지난주 것이 active로 남
 
 | 보이는 것 | 계산 |
 | --- | --- |
-| 화분 단계 (기본 → 자람 → 꽃) | 지금까지 끝낸 집안일 수가 10개 이상이면 자람, 30개 이상이면 꽃. 큰 몬스터와 상관없다 |
-| 화분이 시든 모습 | 마지막 chore_records.done_at에서 7일이 지남. 단계는 그대로고 모습만 시든다. 하나 끝내면 돌아온다 |
+| 화분 단계 (씨앗 → 새싹 → 봉오리 → 꽃) | 집안일을 하나라도 끝낸 날이 3일이면 새싹, 6일이면 봉오리, 9일이면 꽃. 하루에 몇 개를 해도 1일이고, 이어진 날이 아니어도 된다. 큰 몬스터와 상관없다 |
+| 꽃 종류 | 튤립 → 해바라기 → 데이지 순서로 되풀이한다. 봉오리부터 보인다 |
+| 선반으로 간 꽃 (R-2) | 핀 날부터 3일은 방에 있고 4일째에 선반으로 간다. 방은 새 씨앗이 된다. 꽃이 방에 있는 동안 끝낸 날은 새 씨앗에 세지 않는다 |
+| 화분이 고개 숙인 모습 | 마지막 chore_records.done_at에서 7일이 지남. 새싹과 봉오리에만 있다. 단계는 그대로고, 하나 끝내면 돌아온다 |
 | "화분이 자랐어요" 토스트 | 이번 처치로 단계가 바뀌었을 때 한 번 |
 | 일요일 카드(R-3): 끝낸 집안일 수 | 이번 주 월요일부터의 행 수 |
 | 일요일 카드(R-3): 요일 점 | 이번 주에 행이 있는 날짜 |
@@ -508,7 +522,7 @@ daily의 문구에는 몬스터 하나와 그 집안일 이름을 넣는다. 첫
 | B | furniture | pos_x, pos_y 삭제, stand_order 추가 | 가구는 전부 고정이고 옮기지 않는다. 몬스터가 설 가구의 순서가 필요하다 |
 | B | chore_templates | steps를 JSON → TEXT[] | DB가 PostgreSQL이라 배열 타입을 쓴다 |
 | B | chore_templates | questions 삭제. 물어보기 질문 설명도 삭제 | 몬스터에게 물어보기(H-5)는 2차로 옮겼다 |
-| B | chore_templates | cycle_days에 1~90 제약. 16개 → 41개. follows_template_id 추가 | 주기 범위 확정, 기본 집안일 교체 |
+| B | chore_templates | cycle_days에 1~90 제약. 16개 → 42개. follows_template_id 추가 | 주기 범위 확정, 기본 집안일 교체 |
 | C | user_sections | user_rooms에서 이름 변경. room_code → section_code. 계정을 만들 때 3행을 넣는다 | 1차는 섹션 3개 고정이지만 나중에 늘릴 수 있게 남긴다 |
 | C | user_chores | spot_code → zone_code | 기획의 "구역(zone)"과 이름을 맞춘다 |
 | C | user_furniture | 삭제 (가구 배치 버전 2 설명도 삭제) | 가구 옮기기를 1차에서 뺐다 |

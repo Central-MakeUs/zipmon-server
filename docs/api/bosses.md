@@ -33,6 +33,7 @@
 
 | 필드 | 설명 |
 | --- | --- |
+| boss | 온보딩을 끝낸 주에는 `null`이다. 다음 월요일에 처음 나온다. W-6을 보여 준다 |
 | boss.status | `active` / `defeated` |
 | boss.remainingCells | 남은 칸. 재웠으면 0 |
 | boss.todayRemainingCells | 오늘 더 줄일 수 있는 칸. 하루 8칸과 남은 칸 중 작은 쪽. 재웠으면 0 |
@@ -50,13 +51,14 @@
   "weekEnd": "2026-12-27",
   "cells": [
     { "cellNo": 1, "choreName": "설거지", "doneOn": "2026-12-21" },
-    { "cellNo": 2, "choreName": "빨래 돌리기·널기", "doneOn": "2026-12-21" }
+    { "cellNo": 2, "choreName": "빨래 널기", "doneOn": "2026-12-21" }
   ]
 }
 ```
 
 - 채운 칸만 번호순으로 준다. 하루 8칸을 넘겼거나 다 채운 뒤에 한 집안일은 넣지 않는다.
 - 기록을 되돌리면 번호를 다시 매긴다.
+- 큰 몬스터가 없는 첫 주에는 `cells`가 빈 배열이다.
 - 전체 칸 수와 남은 칸은 `GET /bosses/current`가 준다.
 
 ## GET /weekly-summaries/{weekStart}
@@ -94,7 +96,7 @@
 | otherCount | 나머지 집안일을 한 횟수를 합친 것("3회") |
 | boss.filledCells | 채운 칸 |
 | boss.defeatedAt | 재운 시각. 못 재웠으면 `null`이고, 지난주가 그러면 W-5를 띄운다 |
-| boss | 그 주에 큰 몬스터가 없었으면(앱을 쓰지 않은 주) `null` |
+| boss | 그 주에 큰 몬스터가 없었으면(온보딩을 끝낸 주, 앱을 쓰지 않은 주) `null` |
 
 한 일이 없는 주는 404가 아니라 0과 빈 배열로 준다 (제안).
 

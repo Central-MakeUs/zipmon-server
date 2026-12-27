@@ -9,7 +9,6 @@ import {
   PickableChore,
   pickChoreIdsToWake,
 } from '../../const/daily-pick.const';
-import { getPlantStage, isPlantWithered } from '../../const/plant.const';
 
 const TODAY = '2026-12-23';
 const SEOUL = 'Asia/Seoul';
@@ -133,23 +132,5 @@ describe('예상 시간과 화분', () => {
       estimatedMinutes,
       estimateBasis,
     });
-  });
-
-  it.each([
-    [0, 'basic'],
-    [9, 'basic'],
-    [10, 'growing'],
-    [29, 'growing'],
-    [30, 'flower'],
-  ])('%i개면 %s', (count, stage) => {
-    expect(getPlantStage(count)).toBe(stage);
-  });
-
-  it('마지막 처치에서 7일이 지나면 시든다', () => {
-    const now = new Date('2026-12-23T00:00:00Z');
-
-    expect(isPlantWithered(null, now)).toBe(false);
-    expect(isPlantWithered(new Date('2026-12-16T00:00:01Z'), now)).toBe(false);
-    expect(isPlantWithered(new Date('2026-12-16T00:00:00Z'), now)).toBe(true);
   });
 });

@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { addDays, getStartOfLocalDate } from 'src/common/utils/local-date';
+import {
+  addDays,
+  getLocalDate,
+  getStartOfLocalDate,
+} from 'src/common/utils/local-date';
 import { EntityManager } from 'typeorm';
-import { getPlantStage, PlantStage } from '../const/plant.const';
+import { getPlantState, PlantState } from '../const/plant.const';
 import { ChoreEstimate, getChoreEstimate } from '../const/chore-estimate.const';
 import { ChoreRecordModel } from '../entities/chore-record.entity';
 import { UserChoreModel } from '../entities/user-chore.entity';
@@ -123,17 +127,24 @@ export class ChoreRecordsService {
     return getChoreEstimate(baseMinutes, durations);
   }
 
-  /** 그 기록으로 화분이 자랐는지. */
+  /** 그 기록을 남긴 직후의 화분과, 그 기록으로 자랐는지. */
   async getPlantAfter(
     record: ChoreRecordModel,
+    timeZone: string,
     manager?: EntityManager,
-  ): Promise<{ stage: PlantStage; isStageUp: boolean }> {
-    const doneCount = await this.choreRecordsRepository.countUntil(
+  ): Promise<Omit<PlantState, 'shelvedFlowers'> & { isStageUp: boolean }> {
+    const doneOn = getLocalDate(record.doneAt, timeZone);
+    const datesBefore = await this.choreRecordsRepository.findDoneDatesBefore(
       record,
+      timeZone,
       manager,
     );
-    const stage = getPlantStage(doneCount);
+    const before = getPlantState(datesBefore, doneOn);
+    const { stage, flowerCode } = getPlantState(
+      [...new Set([...datesBefore, doneOn])],
+      doneOn,
+    );
 
-    return { stage, isStageUp: stage !== getPlantStage(doneCount - 1) };
+    return { stage, flowerCode, isStageUp: stage !== before.stage };
   }
 }

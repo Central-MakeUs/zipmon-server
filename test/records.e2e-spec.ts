@@ -26,6 +26,15 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     await app.close();
   });
 
+  /** 온보딩을 끝낸 주에는 큰 몬스터가 없어서, 고른 뒤에 온보딩을 지난주로 옮긴다. */
+  const select = async (...templateIds: number[]) => {
+    const idOf = await user.select(...templateIds);
+    await dataSource.query(
+      `UPDATE users SET onboarded_at = '2026-12-14T00:00:00Z'`,
+    );
+
+    return idOf;
+  };
   const finish = (
     choreId: number,
     durationSec?: number,
@@ -39,7 +48,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
 
   describe('처치 기록', () => {
     it('기록하면 다음 등장일, 예상 시간, 첫 처치를 준다', async () => {
-      const idOf = await user.select(31);
+      const idOf = await select(31);
 
       const first = await finish(idOf(31), 540);
       expect(first).toEqual({
@@ -51,7 +60,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
           nextEstimateBasis: 'last',
           isFirstKill: true,
           boss: { isDefeatedNow: false, reward: null },
-          plant: { stage: 'basic', isStageUp: false },
+          plant: { stage: 'seed', flowerCode: null, isStageUp: false },
         },
       });
 
@@ -72,7 +81,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('같은 요청이 동시에 와도, 나중에 다시 와도 한 번만 기록하고 처음 결과를 준다', async () => {
-      const idOf = await user.select(31, 32);
+      const idOf = await select(31, 32);
       const requestId = crypto.randomUUID();
 
       const responses = await Promise.all(
@@ -100,7 +109,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       [{ source: 'deep_cleaning' }],
       [{ source: 'already_done', requestId: 'abc' }],
     ])('%j 는 400 이다', async (body) => {
-      const idOf = await user.select(31);
+      const idOf = await select(31);
 
       const { status } = await user.call(
         'post',
@@ -111,24 +120,32 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       expect(status).toBe(400);
     });
 
-    it('10번째에 화분이 자란다', async () => {
-      const idOf = await user.select(31);
-      for (let i = 0; i < 9; i += 1) await finish(idOf(31));
+    it('사흘째 처음 끝낼 때 화분이 자라고, 되돌리면 다시 자란다', async () => {
+      const idOf = await select(31);
+      for (const day of ['21', '22']) {
+        setNow(`2026-12-${day}T00:00:00Z`);
+        for (let i = 0; i < 3; i += 1) await finish(idOf(31));
+      }
+      setNow('2026-12-24T00:00:00Z');
 
-      const tenth = await finish(idOf(31));
-      const eleventh = await finish(idOf(31));
+      const first = await finish(idOf(31));
+      const second = await finish(idOf(31));
 
-      expect(tenth.data.plant).toEqual({ stage: 'growing', isStageUp: true });
-      expect(eleventh.data.plant).toEqual({
-        stage: 'growing',
-        isStageUp: false,
-      });
+      const plant = { stage: 'sprout', flowerCode: null };
+      expect(first.data.plant).toEqual({ ...plant, isStageUp: true });
+      expect(second.data.plant).toEqual({ ...plant, isStageUp: false });
+      await user.call('delete', `/records/${second.data.recordId}`);
+      await user.call('delete', `/records/${first.data.recordId}`);
+      const room = await user.call('get', '/users/me/room');
+      expect(room.data.plant.stage).toBe('seed');
+      const again = await finish(idOf(31));
+      expect(again.data.plant).toEqual({ ...plant, isStageUp: true });
     });
   });
 
   describe('되돌리기', () => {
     it('가장 최근 기록만 되돌리고, 직전 상태로 돌아간다', async () => {
-      const idOf = await user.select(31);
+      const idOf = await select(31);
       await finish(idOf(31));
       setNow('2026-12-23T00:00:00Z');
       await finish(idOf(31));
@@ -155,7 +172,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('첫 처치를 되돌리면 다음 처치가 다시 첫 처치다', async () => {
-      const idOf = await user.select(31, 32);
+      const idOf = await select(31, 32);
       const first = await finish(idOf(31));
       await user.call('delete', `/records/${first.data.recordId}`);
 
@@ -170,7 +187,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('다른 사용자의 기록은 404 다', async () => {
-      const idOf = await user.select(31);
+      const idOf = await select(31);
       await finish(idOf(31));
       const other = await E2eUser.create(app, 'other');
 
@@ -182,7 +199,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
 
   describe('한 달 기록', () => {
     it('현지 날짜로 달을 나누고, 기록마다 그때의 다음 등장일을 준다', async () => {
-      const idOf = await user.select(31, 32);
+      const idOf = await select(31, 32);
       /** 서울 12-31 23:59 와 01-01 00:00 */
       setNow('2026-12-31T14:59:00Z');
       await finish(idOf(31));
@@ -237,7 +254,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     };
 
     it('하루 8칸까지만 줄이고, 0이 되면 재우고 트로피를 준다', async () => {
-      const idOf = await user.select(31);
+      const idOf = await select(31);
       const { last, requestId } = await defeat(idOf(31));
 
       expect(last.data).toMatchObject({
@@ -296,7 +313,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('되돌려서 칸이 덜 차면 재운 것과 트로피를 취소하고, 다시 채우면 다시 준다', async () => {
-      const idOf = await user.select(31);
+      const idOf = await select(31);
       const { last } = await defeat(idOf(31));
       setNow('2026-12-23T02:00:00Z');
       const extra = await finish(idOf(31));
@@ -327,7 +344,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('주가 바뀐 뒤에 되돌리면 지난주 것은 끝난 것이 된다', async () => {
-      const idOf = await user.select(31);
+      const idOf = await select(31);
       const { last } = await defeat(idOf(31));
       setNow('2026-12-28T00:00:00Z');
       await user.call('get', '/bosses/current');
@@ -348,7 +365,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('못 재우면 지난주 요약에 채운 칸을 주고, 새 몬스터는 15칸부터다', async () => {
-      const idOf = await user.select(31);
+      const idOf = await select(31);
       for (let i = 0; i < 9; i += 1) await finish(idOf(31));
       const { data: active } = await user.call('get', '/bosses/current');
       expect(active.boss).toMatchObject({
@@ -391,8 +408,48 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       ).resolves.toEqual([{ status: 'expired' }, { status: 'active' }]);
     });
 
+    it('온보딩을 끝낸 주에는 없고, 다음 월요일에 처음 나온다', async () => {
+      const early = await user.call('get', '/bosses/current');
+      expect(early).toEqual({ status: 200, data: { boss: null } });
+
+      /** 서울 12-27(일) 23:59 */
+      setNow('2026-12-27T14:59:00Z');
+      const idOf = await user.select(31, 32);
+      const record = await finish(idOf(31));
+      expect(record.data.boss).toEqual({ isDefeatedNow: false, reward: null });
+      const cleaned = await user.call('post', '/deep-cleanings', {
+        requestId: crypto.randomUUID(),
+        choreIds: [idOf(32)],
+        doneChoreIds: [idOf(32)],
+      });
+      expect(cleaned.data.boss).toEqual({
+        reducedCells: 0,
+        isDefeatedNow: false,
+        reward: null,
+      });
+      const undone = await user.call(
+        'delete',
+        `/records/${record.data.recordId}`,
+      );
+      expect(undone.status).toBe(200);
+      const first = await user.call('get', '/bosses/current');
+      expect(first.data).toEqual({ boss: null });
+      const cells = await user.call('get', '/bosses/current/cells');
+      expect(cells.data.cells).toEqual([]);
+      const summary = await user.call('get', '/weekly-summaries/2026-12-21');
+      expect(summary.data).toMatchObject({ doneCount: 1, boss: null });
+
+      /** 서울 12-28(월) 00:00 */
+      setNow('2026-12-27T15:00:00Z');
+      const next = await user.call('get', '/bosses/current');
+      expect(next.data.boss).toMatchObject({
+        weekStart: '2026-12-28',
+        remainingCells: 15,
+      });
+    });
+
     it('한 주 요약은 많이 한 3개와 나머지를 준다', async () => {
-      const idOf = await user.select(31, 32, 33, 34);
+      const idOf = await select(31, 32, 33, 34);
       for (const [templateId, count] of [
         [31, 1],
         [32, 3],
@@ -454,7 +511,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       });
 
     it('한 것만 기록하고, 절반 이상이면 트로피를 받는다', async () => {
-      const idOf = await user.select(31, 32, 33, 34);
+      const idOf = await select(31, 32, 33, 34);
       const choreIds = [idOf(33), idOf(31), idOf(32), idOf(34)];
 
       const response = await clean(choreIds, [idOf(31), idOf(33)]);
@@ -485,7 +542,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('같은 달에 또 하면 already_earned, 절반을 못 채우면 not_enough 다', async () => {
-      const idOf = await user.select(31, 32, 33);
+      const idOf = await select(31, 32, 33);
       const run = async (choreIds: number[]) => {
         const { data } = await clean(choreIds, [choreIds[0]]);
 
@@ -509,7 +566,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('오늘 이미 7칸을 줄였으면 둘을 해도 대청소가 줄인 칸은 1이다', async () => {
-      const idOf = await user.select(31, 32);
+      const idOf = await select(31, 32);
       for (let i = 0; i < 7; i += 1) await finish(idOf(31));
       setNow('2026-12-21T01:00:00Z');
 
@@ -520,7 +577,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('15칸을 채우면 재운 것과 작은 트로피도 준다', async () => {
-      const idOf = await user.select(31, 32);
+      const idOf = await select(31, 32);
       setNow('2026-12-21T00:00:00Z');
       for (let i = 0; i < 8; i += 1) await finish(idOf(31));
       setNow('2026-12-22T00:00:00Z');
@@ -537,7 +594,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('같은 requestId 는 동시에 와도, 나중에 와도 한 번만 기록하고 처음 결과를 준다', async () => {
-      const idOf = await user.select(31, 32);
+      const idOf = await select(31, 32);
       const requestId = crypto.randomUUID();
       const choreIds = [idOf(31), idOf(32)];
       const responses = await Promise.all(
@@ -567,7 +624,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('시계가 흐르는 중에도 한 대청소의 시각은 모두 같다', async () => {
-      const idOf = await user.select(31, 32, 33);
+      const idOf = await select(31, 32, 33);
       jest.useRealTimers();
 
       const { data } = await clean([idOf(31), idOf(32), idOf(33)]);
@@ -585,7 +642,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('대청소에서 한 기록은 되돌릴 수 없다', async () => {
-      const idOf = await user.select(31);
+      const idOf = await select(31);
       await clean([idOf(31)]);
       const { data } = await user.call('get', '/records?month=2026-12');
 
@@ -595,7 +652,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('하는 사이에 삭제한 집안일도 기록한다', async () => {
-      const idOf = await user.select(31, 32);
+      const idOf = await select(31, 32);
       await user.call('delete', `/chores/${idOf(31)}`);
 
       const { status, data } = await clean([idOf(31), idOf(32)]);
@@ -605,7 +662,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
     });
 
     it('잘못된 요청은 막고 아무것도 남기지 않는다', async () => {
-      const idOf = await user.select(31, 32);
+      const idOf = await select(31, 32);
       const other = await E2eUser.create(app, 'other');
       const id = idOf(31);
 

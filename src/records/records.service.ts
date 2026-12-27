@@ -102,6 +102,7 @@ export class RecordsService {
       },
     );
     await this.choresService.scheduleFollower(manager, chore, doneOn);
+    await this.choresService.alignLaundryAfterRecord(manager, chore, doneOn);
     if (user.firstKillAt === null) {
       await manager.update(UserModel, { id: user.id }, { firstKillAt: doneAt });
     }
@@ -157,6 +158,12 @@ export class RecordsService {
         chore,
         getLocalDate(record.doneAt, user.timezone),
         previous?.doneAt ?? null,
+        user.timezone,
+      );
+      await this.choresService.alignLaundryAfterUndo(
+        manager,
+        chore,
+        getLocalDate(record.doneAt, user.timezone),
         user.timezone,
       );
       /** 남겨 두면 다음 처치가 첫 처치가 아니게 되어 알림 권한 요청(S-6)이 다시 뜨지 않는다. */
@@ -234,7 +241,11 @@ export class RecordsService {
       user,
       record,
     );
-    const plant = await this.choreRecordsService.getPlantAfter(record, manager);
+    const plant = await this.choreRecordsService.getPlantAfter(
+      record,
+      user.timezone,
+      manager,
+    );
 
     return {
       recordId: record.id,

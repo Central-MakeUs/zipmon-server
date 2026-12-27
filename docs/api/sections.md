@@ -25,6 +25,7 @@
         {
           "code": "bath_toilet",
           "name": "변기",
+          "monsterDesign": "a",
           "monsterColor": "aqua",
           "furniture": [
             { "code": "toilet", "name": "변기", "standOrder": 1 }
@@ -37,5 +38,6 @@
 ```
 
 - 섹션과 구역은 보여 줄 순서대로 준다. 앱은 받은 순서대로 그린다.
+- `monsterDesign`은 구역 몬스터의 디자인이다. 섹션마다 `a`와 `b` 2종이고, 같은 디자인은 `monsterColor`로 구분한다. 대표 몬스터는 섹션마다 하나라 섹션 `code`로 고른다.
 - `standOrder`가 `null`이면 몬스터가 그 가구 앞에 서지 않는다.
 - `ETag`를 준다. 앱이 `If-None-Match`로 같은 값을 보내면 본문 없이 304다.

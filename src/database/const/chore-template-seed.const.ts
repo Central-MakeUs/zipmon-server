@@ -1,7 +1,7 @@
 import { ChoreTemplateModel } from 'src/chores/entities/chore-template.entity';
 
 /**
- * 기본 집안일 41개. 주기와 시간은 구글 시트(집구조-에셋-몬스터) '집안일 목록', 단계 문구는 '첫 동작'의 값이다.
+ * 기본 집안일 42개. 주기와 시간은 구글 시트(집구조-에셋-몬스터) '집안일 목록', 단계 문구는 '첫 동작'의 값이다.
  *
  * - `id` 는 시트 번호(C-01 → 1)다. `user_chores.template_id` 가 가리키므로 **바꾸거나 다른 집안일에 다시 쓰지 않는다.**
  *   6번과 18번은 뺀 집안일의 번호라 비어 있다.
@@ -65,16 +65,12 @@ export const CHORE_TEMPLATE_SEEDS: Pick<
     id: 4,
     zoneCode: 'living_bed',
     furnitureCode: 'washer',
-    name: '빨래 돌리기·널기',
+    name: '빨래 널기',
     cycleDays: 5,
     followsTemplateId: null,
     baseMinutes: 10,
-    steps: [
-      '세탁기에 빨래 넣고 돌리기',
-      '다 되면 꺼내서 털기',
-      '건조대에 널기',
-    ],
-    sort: 3,
+    steps: ['세탁기에서 빨래 꺼내기', '한 장씩 털기', '건조대에 널기'],
+    sort: 4,
   },
   {
     id: 5,
@@ -546,7 +542,7 @@ export const CHORE_TEMPLATE_SEEDS: Pick<
     followsTemplateId: null,
     baseMinutes: 15,
     steps: ['침대 시트 벗기기', '세탁기에 넣고 돌리기', '꺼내서 널기'],
-    sort: 4,
+    sort: 5,
   },
   {
     id: 43,
@@ -561,6 +557,17 @@ export const CHORE_TEMPLATE_SEEDS: Pick<
       '종류별로 개기',
       '서랍과 옷장에 넣기',
     ],
-    sort: 5,
+    sort: 6,
+  },
+  {
+    id: 44,
+    zoneCode: 'living_bed',
+    furnitureCode: 'washer',
+    name: '빨래 돌리기',
+    cycleDays: 5,
+    followsTemplateId: null,
+    baseMinutes: 5,
+    steps: ['빨랫감 세탁기에 넣기', '세제 넣기', '시작 버튼 누르기'],
+    sort: 3,
   },
 ];

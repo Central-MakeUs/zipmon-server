@@ -18,6 +18,7 @@ export class UserChoresRepository {
     private readonly userChoresRepository: Repository<UserChoreModel>,
   ) {}
 
+  /** 등장일이 같으면 구역 안의 순서대로 준다 — 빨래 돌리기가 널기보다 먼저 보인다. */
   async findByUserId(
     userId: number,
     manager?: EntityManager,
@@ -25,7 +26,7 @@ export class UserChoresRepository {
     return this.repositoryOf(manager).find({
       where: { userId },
       relations: { template: true },
-      order: { nextAppearOn: 'ASC', id: 'ASC' },
+      order: { nextAppearOn: 'ASC', template: { sort: 'ASC' }, id: 'ASC' },
     });
   }
 
@@ -61,6 +62,18 @@ export class UserChoresRepository {
   ): Promise<UserChoreModel | null> {
     return this.repositoryOf(manager).findOne({
       where: { userId, template: { followsTemplateId: templateId } },
+    });
+  }
+
+  async findByTemplateIds(
+    userId: number,
+    templateIds: number[],
+    manager: EntityManager,
+  ): Promise<UserChoreModel[]> {
+    if (templateIds.length === 0) return [];
+
+    return this.repositoryOf(manager).find({
+      where: { userId, templateId: In(templateIds) },
     });
   }
 

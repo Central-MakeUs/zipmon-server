@@ -29,6 +29,10 @@ export class CurrentBossResponseDto extends BossCellsResponseDto {
 }
 
 export class GetCurrentBossResponseDto {
-  @ApiProperty({ type: CurrentBossResponseDto })
-  boss: CurrentBossResponseDto;
+  @ApiProperty({
+    type: CurrentBossResponseDto,
+    nullable: true,
+    description: '온보딩을 끝낸 주에는 null. 다음 월요일에 처음 나온다',
+  })
+  boss: CurrentBossResponseDto | null;
 }

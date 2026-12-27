@@ -38,7 +38,7 @@ API 31개와 알림 크론을 모두 만들었다. 요청·응답은 `docs/api/`
 | `chores` | 기본 집안일, 내 집안일, 처치 기록 | `ChoreTemplateModel`(chore_templates), `UserChoreModel`(user_chores), `ChoreRecordModel`(chore_records) |
 | `deep-cleanings` | 혼자 대청소. 진행 중인 것은 앱이 기기에 두고, 끝낼 때 한 번에 받는다 | `DeepCleaningModel`(deep_cleanings) |
 | `bosses` | 이번 주 큰 몬스터 | `WeeklyBossModel`(weekly_bosses) |
-| `rewards` | 기념품 | `RewardItemModel`(reward_items), `UserRewardModel`(user_rewards) |
+| `rewards` | 기념품. 화분에서 핀 꽃은 저장하지 않고 `chores`의 처치 기록에서 계산한다 | `RewardItemModel`(reward_items), `UserRewardModel`(user_rewards) |
 | `records` | 처치 기록·되돌리기. 기록, 다음 등장일, 큰 몬스터 칸, 기념품을 한 트랜잭션으로 묶는다. `deep-cleanings`도 이것을 쓴다 (`ChoreRecordModel`은 `chores`에 둔다) | — |
 | `reminders` | 저녁·일요일 알림 크론. 대상자와 문구를 정하고 발송은 `notifications`(FCM)에 맡긴다 | — |
 | `auth-token` | 액세스 토큰 발급·검증과 `AccessTokenGuard`·`@UserId()`. 다른 도메인 모듈을 import 하지 않는다 | — |
@@ -54,7 +54,8 @@ API 31개와 알림 크론을 모두 만들었다. 요청·응답은 `docs/api/`
   상위   deep-cleanings · reminders
          records
          bosses
-         chores · rewards
+         rewards
+         chores
          auth
          sections · notifications
   하위   users
@@ -63,6 +64,7 @@ API 31개와 알림 크론을 모두 만들었다. 요청·응답은 `docs/api/`
 
   엔티티 파일끼리의 import(`ChoreRecordModel` → `DeepCleaningModel`)는 모듈 import 가 아니라서 이 방향과 무관하다.
 - 한 사용자의 집안일·기록·대청소·큰 몬스터를 바꾸는 트랜잭션은 `UsersService.getUserForUpdate`로 사용자 행을 잠그고 시작한다. 칸 수와 오늘 몫을 여러 행에서 세기 때문이다.
+- 빨래 돌리기·널기·개기는 한 묶음이다. 고르기·빼기, 돌리기와 널기의 날짜·주기·미루기를 함께 바꾼다. 번호와 판정은 `chores/const/laundry.const.ts`에 있다.
 - 삭제한 집안일의 이름도 기록에 나와야 하므로, `user_chores`를 조인하는 기록 조회는 `withDeleted`를 쓴다.
 - 경로와 모듈이 다른 핸들러가 셋 있다. `GET /users/me/room`은 `chores`, `POST /chores/{id}/records`는 `records`, `DELETE /users/me`는 애플 토큰을 폐기해야 해서 `auth`에 둔다.
 

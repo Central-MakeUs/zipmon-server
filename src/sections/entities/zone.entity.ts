@@ -17,7 +17,10 @@ export class ZoneModel {
   @Column({ type: 'varchar', length: 20 })
   name: string;
 
-  /** 몬스터 종류는 섹션이, 색은 구역이 정한다. */
+  /** 섹션마다 구역 몬스터 디자인이 2종이다. 'a' 또는 'b'. 같은 디자인은 색으로 구분한다. */
+  @Column({ type: 'varchar', length: 10 })
+  monsterDesign: string;
+
   @Column({ type: 'varchar', length: 20 })
   monsterColor: string;
 

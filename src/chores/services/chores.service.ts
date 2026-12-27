@@ -19,7 +19,18 @@ import {
   getWakeOn,
 } from '../const/chore-status.const';
 import { CHORES_MESSAGE } from '../const/chores-message.const';
-import { getPlantStage, isPlantWithered } from '../const/plant.const';
+import {
+  getPlantState,
+  isPlantWithered,
+  ShelvedFlower,
+} from '../const/plant.const';
+import {
+  HANG_TEMPLATE_ID,
+  isWaitingToHang,
+  LAUNDRY_TEMPLATE_IDS,
+  LaundryPair,
+  WASH_TEMPLATE_ID,
+} from '../const/laundry.const';
 import { SnoozeChoreDto } from '../dto/request/snooze-chore.dto';
 import { UpdateChoreDto } from '../dto/request/update-chore.dto';
 import { GetChoreDetailResponseDto } from '../dto/response/get-chore-detail-response.dto';
@@ -64,19 +75,38 @@ export class ChoresService {
   }
 
   async getMyRoom(userId: number): Promise<GetMyRoomResponseDto> {
-    const [sectionCodes, doneCount, latestRecord] = await Promise.all([
+    const { timezone } = await this.usersService.getUserById(userId);
+    const [sectionCodes, doneDates, latestRecord] = await Promise.all([
       this.sectionsService.findUserSectionCodes(userId),
-      this.choreRecordsRepository.countByUserId(userId),
+      this.choreRecordsRepository.findDoneDates(userId, timezone),
       this.choreRecordsRepository.findLatestByUserId(userId),
     ]);
+    const now = new Date();
+    const { stage, flowerCode } = getPlantState(
+      doneDates,
+      getLocalDate(now, timezone),
+    );
 
     return {
       sectionCodes,
       plant: {
-        stage: getPlantStage(doneCount),
-        isWithered: isPlantWithered(latestRecord?.doneAt ?? null, new Date()),
+        stage,
+        flowerCode,
+        isWithered: isPlantWithered(stage, latestRecord?.doneAt ?? null, now),
       },
     };
+  }
+
+  /** 화분에서 피어 선반으로 간 꽃. 오래된 것부터. 저장하지 않고 처치 기록에서 계산한다. */
+  async findShelvedFlowers(userId: number): Promise<ShelvedFlower[]> {
+    const { timezone } = await this.usersService.getUserById(userId);
+    const doneDates = await this.choreRecordsRepository.findDoneDates(
+      userId,
+      timezone,
+    );
+
+    return getPlantState(doneDates, getLocalDate(new Date(), timezone))
+      .shelvedFlowers;
   }
 
   async findChores(userId: number): Promise<GetChoresResponseDto> {
@@ -211,6 +241,9 @@ export class ChoresService {
         },
         manager,
       );
+      if (cycleDays !== null && cycleDays !== chore.cycleDays) {
+        await this.updateLaundryCycle(manager, chore, cycleDays, user.timezone);
+      }
     });
 
     return this.getChoreDetail(id, userId);
@@ -220,11 +253,11 @@ export class ChoresService {
     await this.dataSource.transaction(async (manager) => {
       await this.usersService.getUserForUpdate(manager, userId);
       const chore = await this.getChore(id, userId, manager);
-      /** 앞 집안일이 없으면 다시 나타날 수 없어서 함께 지운다. */
-      const follower = await this.findFollower(chore, manager);
+      /** 빨래는 셋을 함께 지운다. */
+      const laundry = await this.findLaundry(chore, manager);
 
       await this.userChoresRepository.updateByIds(
-        follower ? [id, follower.id] : [id],
+        [...new Set([id, ...laundry.map((item) => item.id)])],
         { deletedAt: new Date() },
         manager,
       );
@@ -277,14 +310,165 @@ export class ChoresService {
     body: SnoozeChoreDto,
     userId: number,
   ): Promise<SnoozeChoreResponseDto> {
-    const user = await this.usersService.getUserById(userId);
-    await this.getChore(id, userId);
+    return this.dataSource.transaction(async (manager) => {
+      const user = await this.usersService.getUserForUpdate(manager, userId);
+      const chore = await this.getChore(id, userId, manager);
 
-    const today = getLocalDate(new Date(), user.timezone);
-    const snoozedUntil = addDays(today, body.days);
-    await this.userChoresRepository.updateByIds([id], { snoozedUntil });
+      const today = getLocalDate(new Date(), user.timezone);
+      const snoozedUntil = addDays(today, body.days);
+      const partner = await this.findLaundryPartner(chore, manager);
+      await this.userChoresRepository.updateByIds(
+        partner ? [id, partner.id] : [id],
+        { snoozedUntil },
+        manager,
+      );
 
-    return { id, snoozedUntil };
+      return { id, snoozedUntil };
+    });
+  }
+
+  /** 빨래 돌리기면 널기, 널기면 돌리기. 다른 집안일이면 null 이다. */
+  async findLaundryPartner(
+    chore: UserChoreModel,
+    manager: EntityManager,
+  ): Promise<UserChoreModel | null> {
+    const pair = await this.findLaundryPair(chore, manager);
+    if (!pair) return null;
+
+    return chore.templateId === WASH_TEMPLATE_ID ? pair.hang : pair.wash;
+  }
+
+  /** 빨래 돌리기나 널기를 끝낸 뒤에 부른다. 둘의 다음 등장일은 널기를 끝낸 날부터 센다. */
+  async alignLaundryAfterRecord(
+    manager: EntityManager,
+    chore: UserChoreModel,
+    doneOn: string,
+  ): Promise<void> {
+    const partner = await this.findLaundryPartner(chore, manager);
+    if (!partner) return;
+
+    /** 돌리기만 끝냈으면 널기가 남아 있다. 미뤄 뒀던 것이면 함께 푼다. */
+    await this.userChoresRepository.updateByIds(
+      [partner.id],
+      chore.templateId === HANG_TEMPLATE_ID && chore.cycleDays !== null
+        ? { nextAppearOn: addDays(doneOn, chore.cycleDays), snoozedUntil: null }
+        : { snoozedUntil: null },
+      manager,
+    );
+  }
+
+  /** 빨래 돌리기나 널기의 기록을 지우고 그 행을 되돌린 뒤에 부른다. 돌리기의 등장일을 널기에 맞춘다. */
+  async alignLaundryAfterUndo(
+    manager: EntityManager,
+    chore: UserChoreModel,
+    doneOn: string,
+    timeZone: string,
+  ): Promise<void> {
+    const pair = await this.findLaundryPair(chore, manager);
+    if (!pair) return;
+
+    const { wash, hang } = pair;
+    let nextAppearOn = hang.nextAppearOn;
+    if (chore.templateId === HANG_TEMPLATE_ID) {
+      if (
+        wash.lastDoneAt !== null &&
+        wash.cycleDays !== null &&
+        isWaitingToHang(pair, timeZone)
+      ) {
+        nextAppearOn = addDays(
+          getLocalDate(wash.lastDoneAt, timeZone),
+          wash.cycleDays,
+        );
+      }
+    } else if (
+      hang.lastDoneAt === null ||
+      getLocalDate(hang.lastDoneAt, timeZone) < doneOn
+    ) {
+      /** 그 뒤로 널지 않았으면 돌리기는 이미 처치 직전 값으로 돌아갔다. */
+      return;
+    }
+
+    await this.userChoresRepository.updateByIds(
+      [wash.id],
+      { nextAppearOn },
+      manager,
+    );
+  }
+
+  /** 돌리기와 널기의 주기를 함께 바꾼다. 돌리고 아직 안 널었으면 널기는 깨어 있어야 하므로 등장일을 둔다. */
+  private async updateLaundryCycle(
+    manager: EntityManager,
+    chore: UserChoreModel,
+    cycleDays: number,
+    timeZone: string,
+  ): Promise<void> {
+    const pair = await this.findLaundryPair(chore, manager);
+    if (!pair) return;
+
+    const { wash, hang } = pair;
+    const isWaiting = isWaitingToHang(pair, timeZone);
+    const baseDoneAt = isWaiting ? wash.lastDoneAt : hang.lastDoneAt;
+    /** 한 번도 안 했으면 셀 기준이 없어서 그대로 둔다. */
+    const nextAppearOn =
+      baseDoneAt === null
+        ? wash.nextAppearOn
+        : addDays(getLocalDate(baseDoneAt, timeZone), cycleDays);
+
+    await this.userChoresRepository.updateByIds(
+      [wash.id],
+      { cycleDays, nextAppearOn },
+      manager,
+    );
+    await this.userChoresRepository.updateByIds(
+      [hang.id],
+      {
+        cycleDays,
+        /** `chore` 는 고치기 전의 행이다. 널기를 고쳤으면 이미 바뀐 등장일을 되돌린다. */
+        nextAppearOn: isWaiting
+          ? chore.templateId === HANG_TEMPLATE_ID
+            ? chore.nextAppearOn
+            : hang.nextAppearOn
+          : nextAppearOn,
+      },
+      manager,
+    );
+  }
+
+  private async findLaundryPair(
+    chore: UserChoreModel,
+    manager: EntityManager,
+  ): Promise<LaundryPair | null> {
+    if (
+      chore.templateId !== WASH_TEMPLATE_ID &&
+      chore.templateId !== HANG_TEMPLATE_ID
+    ) {
+      return null;
+    }
+
+    const laundry = await this.findLaundry(chore, manager);
+    const wash = laundry.find((item) => item.templateId === WASH_TEMPLATE_ID);
+    const hang = laundry.find((item) => item.templateId === HANG_TEMPLATE_ID);
+
+    return wash && hang ? { wash, hang } : null;
+  }
+
+  /** 빨래 셋 중 내 집안일에 있는 것. 빨래가 아니면 빈 배열이다. */
+  private async findLaundry(
+    chore: UserChoreModel,
+    manager: EntityManager,
+  ): Promise<UserChoreModel[]> {
+    if (
+      chore.templateId === null ||
+      !LAUNDRY_TEMPLATE_IDS.includes(chore.templateId)
+    ) {
+      return [];
+    }
+
+    return this.userChoresRepository.findByTemplateIds(
+      chore.userId,
+      LAUNDRY_TEMPLATE_IDS,
+      manager,
+    );
   }
 
   private async findFollower(

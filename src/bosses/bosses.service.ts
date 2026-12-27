@@ -45,10 +45,14 @@ export class BossesService {
     const today = getLocalDate(new Date(), user.timezone);
     const weekStart = getWeekStart(today);
     const boss = await this.dataSource.transaction(async (manager) => {
-      await this.usersService.getUserForUpdate(manager, userId);
+      const lockedUser = await this.usersService.getUserForUpdate(
+        manager,
+        userId,
+      );
 
-      return this.findOrCreateBoss(manager, userId, weekStart);
+      return this.findOrCreateBoss(manager, lockedUser, weekStart);
     });
+    if (!boss) return { boss: null };
 
     const [records, reward] = await Promise.all([
       this.findWeekRecords(user, weekStart),
@@ -95,10 +99,8 @@ export class BossesService {
       this.weeklyBossesRepository.findByWeekStart(userId, weekStart),
     ]);
     const doneDates = this.toDoneDates(records, user);
-    const cellNumbers = getCellNumbers(
-      doneDates,
-      boss?.totalCells ?? BOSS_TOTAL_CELLS,
-    );
+    /** 큰 몬스터가 없는 첫 주에는 채울 칸도 없다. */
+    const cellNumbers = getCellNumbers(doneDates, boss?.totalCells ?? 0);
 
     return {
       weekStart,
@@ -177,8 +179,8 @@ export class BossesService {
     record: ChoreRecordModel,
   ): Promise<void> {
     const weekStart = getWeekStart(getLocalDate(record.doneAt, user.timezone));
-    const boss = await this.findOrCreateBoss(manager, user.id, weekStart);
-    if (boss.status === BossStatus.DEFEATED) return;
+    const boss = await this.findOrCreateBoss(manager, user, weekStart);
+    if (!boss || boss.status === BossStatus.DEFEATED) return;
 
     const records = await this.findWeekRecords(user, weekStart, manager);
     if (this.getRemainingCells(boss, this.toDoneDates(records, user)) > 0) {
@@ -274,7 +276,9 @@ export class BossesService {
     finishedAt: Date,
   ): Promise<number> {
     const weekStart = getWeekStart(getLocalDate(finishedAt, user.timezone));
-    const boss = await this.findOrCreateBoss(manager, user.id, weekStart);
+    const boss = await this.findOrCreateBoss(manager, user, weekStart);
+    if (!boss) return 0;
+
     const weekRecords = await this.findWeekRecords(user, weekStart, manager);
     const records = weekRecords.filter((record) => record.doneAt <= finishedAt);
     const others = records.filter(
@@ -290,18 +294,29 @@ export class BossesService {
     );
   }
 
-  /** 새 주의 것을 만들면서 지난 것을 끝낸다. 사용자 행이 잠겨 있어야 둘이 생기지 않는다. */
+  /**
+   * 새 주의 것을 만들면서 지난 것을 끝낸다. 온보딩을 끝낸 주에는 만들지 않고 null 을 준다.
+   * 사용자 행이 잠겨 있어야 둘이 생기지 않는다.
+   */
   private async findOrCreateBoss(
     manager: EntityManager,
-    userId: number,
+    user: UserModel,
     weekStart: string,
-  ): Promise<WeeklyBossModel> {
+  ): Promise<WeeklyBossModel | null> {
+    const { id: userId, onboardedAt, timezone } = user;
     const boss = await this.weeklyBossesRepository.findByWeekStart(
       userId,
       weekStart,
       manager,
     );
     if (boss) return boss;
+
+    if (
+      onboardedAt === null ||
+      weekStart <= getWeekStart(getLocalDate(onboardedAt, timezone))
+    ) {
+      return null;
+    }
 
     await this.weeklyBossesRepository.expireBefore(userId, weekStart, manager);
     await this.weeklyBossesRepository.create(

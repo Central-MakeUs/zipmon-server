@@ -30,6 +30,12 @@ export class ZoneResponseDto {
   @ApiProperty({ example: '변기' })
   name: string;
 
+  @ApiProperty({
+    enum: ['a', 'b'],
+    description: '구역 몬스터 디자인. 섹션마다 a·b 2종이다',
+  })
+  monsterDesign: string;
+
   @ApiProperty({ example: 'aqua' })
   monsterColor: string;
 

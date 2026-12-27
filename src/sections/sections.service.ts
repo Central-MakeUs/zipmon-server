@@ -27,6 +27,7 @@ export class SectionsService {
           .map((zone) => ({
             code: zone.code,
             name: zone.name,
+            monsterDesign: zone.monsterDesign,
             monsterColor: zone.monsterColor,
             furniture: furniture
               .filter((item) => item.zoneCode === zone.code)

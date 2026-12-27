@@ -150,6 +150,21 @@ export class TodayChoresService {
           { wokenOn: date, snoozedUntil: null },
           manager,
         );
+        /** 빨래 돌리기와 널기는 같은 날 깨어난다. */
+        const partner = await this.choresService.findLaundryPartner(
+          chore,
+          manager,
+        );
+        if (
+          partner &&
+          !getChoreState(partner, date, lockedUser.timezone).isDoneToday
+        ) {
+          await this.userChoresRepository.updateByIds(
+            [partner.id],
+            { wokenOn: date, snoozedUntil: null },
+            manager,
+          );
+        }
 
         return { user: lockedUser, today: date };
       },
@@ -206,9 +221,7 @@ export class TodayChoresService {
     const orderOf = (zoneCode: string) => zoneInfoMap.get(zoneCode)?.order ?? 0;
     const choresWithState = await this.findChoresWithState(user, today);
     const chores = choresWithState.sort(
-      (a, b) =>
-        orderOf(a.chore.zoneCode) - orderOf(b.chore.zoneCode) ||
-        a.chore.id - b.chore.id,
+      (a, b) => orderOf(a.chore.zoneCode) - orderOf(b.chore.zoneCode),
     );
     const awakeChores = chores
       .filter(({ state }) => state.isAwake)

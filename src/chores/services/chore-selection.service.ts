@@ -10,6 +10,7 @@ import { UserModel } from 'src/users/entities/users.entity';
 import { UsersService } from 'src/users/users.service';
 import { DataSource, EntityManager } from 'typeorm';
 import { CUSTOM_CHORE_BASE_MINUTES } from '../const/chore.const';
+import { FOLD_TEMPLATE_ID, withLaundrySet } from '../const/laundry.const';
 import { CHORES_MESSAGE } from '../const/chores-message.const';
 import { CreateChoreDto } from '../dto/request/create-chore.dto';
 import { UpdateChoreSelectionDto } from '../dto/request/update-chore-selection.dto';
@@ -36,21 +37,12 @@ export class ChoreSelectionService {
     body: UpdateChoreSelectionDto,
     userId: number,
   ): Promise<UpdateChoreSelectionResponseDto> {
-    const found = await this.choreTemplatesRepository.findByIdsWithFollowers(
-      body.templateIds,
-    );
-    const foundIds = found.map((template) => template.id);
-    if (!body.templateIds.every((id) => foundIds.includes(id))) {
+    const templateIds = withLaundrySet(body.templateIds);
+    const templates =
+      await this.choreTemplatesRepository.findByIds(templateIds);
+    if (templates.length !== templateIds.length) {
       throw new NotFoundException(CHORES_MESSAGE.TEMPLATE_NOT_FOUND);
     }
-
-    /** 앞 집안일이 있는 것은 보낸 목록에 있든 없든 앞 집안일을 따라간다. */
-    const templates = found.filter(
-      (template) =>
-        template.followsTemplateId === null ||
-        body.templateIds.includes(template.followsTemplateId),
-    );
-    const templateIds = templates.map((template) => template.id);
 
     return this.dataSource.transaction(async (manager) => {
       const user = await this.usersService.getUserForUpdate(manager, userId);
@@ -124,10 +116,9 @@ export class ChoreSelectionService {
       throw new BadRequestException(CHORES_MESSAGE.STEPS_NOT_EDITABLE);
     }
 
-    const templates =
-      await this.choreTemplatesRepository.findByIdsWithFollowers(
-        body.templateId != null ? [body.templateId] : [],
-      );
+    const templates = await this.choreTemplatesRepository.findByIds(
+      body.templateId != null ? withLaundrySet([body.templateId]) : [],
+    );
     const template =
       templates.find((item) => item.id === body.templateId) ?? null;
     if (body.templateId != null && !template) {
@@ -175,17 +166,20 @@ export class ChoreSelectionService {
         throw new ConflictException(CHORES_MESSAGE.ALREADY_ADDED);
       }
 
-      for (const follower of templates.filter((item) => item !== template)) {
-        const existing = chores.find((item) => item.templateId === follower.id);
+      /** 빨래는 하나를 추가하면 셋이 들어간다. 돌리기와 널기는 주기도 같다. */
+      for (const other of templates.filter((item) => item !== template)) {
+        const existing = chores.find((item) => item.templateId === other.id);
         if (existing && existing.deletedAt === null) continue;
 
-        await this.saveFromTemplate(manager, userId, follower.id, existing, {
-          zoneCode: follower.zoneCode,
-          furnitureCode: follower.furnitureCode,
-          name: follower.name,
-          cycleDays: follower.cycleDays,
-          baseMinutes: follower.baseMinutes,
-          nextAppearOn: this.getFirstAppearOn(today, follower.cycleDays),
+        const otherCycleDays =
+          other.id === FOLD_TEMPLATE_ID ? null : (cycleDays ?? other.cycleDays);
+        await this.saveFromTemplate(manager, userId, other.id, existing, {
+          zoneCode: other.zoneCode,
+          furnitureCode: other.furnitureCode,
+          name: other.name,
+          cycleDays: otherCycleDays,
+          baseMinutes: other.baseMinutes,
+          nextAppearOn: this.getFirstAppearOn(today, otherCycleDays),
         });
       }
 

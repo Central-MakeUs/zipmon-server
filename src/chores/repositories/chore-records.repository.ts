@@ -67,10 +67,6 @@ export class ChoreRecordsRepository {
     });
   }
 
-  async countByUserId(userId: number): Promise<number> {
-    return this.choreRecordsRepository.count({ where: { userId } });
-  }
-
   async existsByUserId(
     userId: number,
     manager?: EntityManager,
@@ -78,19 +74,34 @@ export class ChoreRecordsRepository {
     return this.repositoryOf(manager).exists({ where: { userId } });
   }
 
-  /** 그 기록까지(그 기록 포함) 몇 개를 했는지. */
-  async countUntil(
+  /** 집안일을 하나라도 끝낸 현지 날짜. 오래된 것부터. */
+  async findDoneDates(userId: number, timeZone: string): Promise<string[]> {
+    const rows = await this.choreRecordsRepository.query<{ date: string }[]>(
+      `SELECT DISTINCT (done_at AT TIME ZONE $2)::date::text AS "date"
+         FROM chore_records
+        WHERE user_id = $1
+        ORDER BY 1`,
+      [userId, timeZone],
+    );
+
+    return rows.map((row) => row.date);
+  }
+
+  /** 그 기록보다 먼저 한 것만 본 `findDoneDates`. */
+  async findDoneDatesBefore(
     record: ChoreRecordModel,
+    timeZone: string,
     manager?: EntityManager,
-  ): Promise<number> {
-    return this.repositoryOf(manager)
-      .createQueryBuilder('record')
-      .where('record.userId = :userId', { userId: record.userId })
-      .andWhere('(record.doneAt, record.id) <= (:doneAt, :id)', {
-        doneAt: record.doneAt,
-        id: record.id,
-      })
-      .getCount();
+  ): Promise<string[]> {
+    const rows = await this.repositoryOf(manager).query<{ date: string }[]>(
+      `SELECT DISTINCT (done_at AT TIME ZONE $2)::date::text AS "date"
+         FROM chore_records
+        WHERE user_id = $1 AND (done_at, id) < ($3, $4)
+        ORDER BY 1`,
+      [record.userId, timeZone, record.doneAt, record.id],
+    );
+
+    return rows.map((row) => row.date);
   }
 
   /** 집안일마다 걸린 시간(초)을 최근 것부터 최대 3개. */

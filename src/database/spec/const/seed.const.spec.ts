@@ -1,3 +1,5 @@
+import { FLOWER_CODES } from 'src/chores/const/plant.const';
+import { RewardKind } from 'src/rewards/const/reward-kind.const';
 import { CHORE_TEMPLATE_SEEDS } from '../../const/chore-template-seed.const';
 import { REWARD_ITEM_SEEDS } from '../../const/reward-item-seed.const';
 import {
@@ -17,8 +19,16 @@ describe('마스터 시드', () => {
     expect(SECTION_SEEDS).toHaveLength(3);
     expect(ZONE_SEEDS).toHaveLength(15);
     expect(FURNITURE_SEEDS).toHaveLength(26);
-    expect(CHORE_TEMPLATE_SEEDS).toHaveLength(41);
-    expect(REWARD_ITEM_SEEDS).toHaveLength(2);
+    expect(CHORE_TEMPLATE_SEEDS).toHaveLength(42);
+    expect(REWARD_ITEM_SEEDS).toHaveLength(5);
+  });
+
+  it('꽃 기념품의 코드가 화분의 꽃과 같다', () => {
+    expect(
+      REWARD_ITEM_SEEDS.filter((item) => item.kind === RewardKind.FLOWER).map(
+        (item) => item.code,
+      ),
+    ).toEqual(FLOWER_CODES);
   });
 
   it('섹션별 집안일 수와 시간 합계가 시트와 같다', () => {
@@ -27,17 +37,17 @@ describe('마스터 시드', () => {
         (chore) => sectionOf(chore.zoneCode) === sectionCode,
       ).length;
 
-    expect(['living', 'kitchen', 'bath'].map(countOf)).toEqual([19, 12, 10]);
+    expect(['living', 'kitchen', 'bath'].map(countOf)).toEqual([20, 12, 10]);
     expect(
       CHORE_TEMPLATE_SEEDS.reduce((sum, chore) => sum + chore.baseMinutes, 0),
-    ).toBe(453);
+    ).toBe(458);
   });
 
-  it('템플릿 id 는 뺀 6·18번을 빼고 1~43 이 한 번씩이다 — user_chores 가 가리키므로 바뀌면 안 된다', () => {
+  it('템플릿 id 는 뺀 6·18번을 빼고 1~44 가 한 번씩이다 — user_chores 가 가리키므로 바뀌면 안 된다', () => {
     const ids = CHORE_TEMPLATE_SEEDS.map((chore) => chore.id);
 
     expect([...ids].sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 43 }, (_, index) => index + 1).filter(
+      Array.from({ length: 44 }, (_, index) => index + 1).filter(
         (id) => id !== 6 && id !== 18,
       ),
     );
