@@ -67,7 +67,7 @@
 | --- | --- |
 | plant.stage | `seed` / `sprout`(3일) / `bud`(6일) / `flower`(9일). 집안일을 하나라도 끝낸 날 수로 센다 |
 | plant.flowerCode | `tulip` / `sunflower` / `daisy`. `bud`와 `flower`일 때만 값이 있고 나머지는 `null` |
-| plant.isWithered | 마지막 처치에서 7일이 지나 고개를 숙였는지. `sprout`과 `bud`일 때만 `true`가 된다 |
+| plant.isWithered | 마지막 처치에서 7일이 지났는지. `seed`면 마른 흙, `sprout`과 `bud`면 고개 숙인 모습을 그린다. `flower`이거나 기록이 하나도 없으면 `false` |
 
 꽃은 핀 날부터 3일 동안 방에 있고, 4일째에 선반(`GET /rewards`)으로 간다. 그때 방의 화분은 `seed`가 된다.
 

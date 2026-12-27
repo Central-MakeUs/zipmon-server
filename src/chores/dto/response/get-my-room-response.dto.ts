@@ -14,7 +14,8 @@ export class RoomPlantResponseDto {
   flowerCode: string | null;
 
   @ApiProperty({
-    description: '마지막 처치에서 7일이 지나 고개를 숙였는지. 새싹과 봉오리만',
+    description:
+      '마지막 처치에서 7일이 지났는지. 씨앗은 마른 흙, 새싹과 봉오리는 고개 숙인 모습. 꽃은 항상 false',
   })
   isWithered: boolean;
 }

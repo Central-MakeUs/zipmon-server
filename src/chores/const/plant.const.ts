@@ -74,14 +74,14 @@ export function getPlantState(doneDates: string[], today: string): PlantState {
   };
 }
 
-/** 고개 숙인 모습은 새싹과 봉오리에만 있다. */
+/** 씨앗은 마른 흙, 새싹과 봉오리는 고개 숙인 모습이다. 꽃은 방에 있는 3일 동안 시들지 않는다. */
 export function isPlantWithered(
   stage: PlantStage,
   lastDoneAt: Date | null,
   now: Date,
 ): boolean {
   return (
-    (stage === PlantStage.SPROUT || stage === PlantStage.BUD) &&
+    stage !== PlantStage.FLOWER &&
     lastDoneAt !== null &&
     now.getTime() - lastDoneAt.getTime() >= PLANT_WITHER_MS
   );

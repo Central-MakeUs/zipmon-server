@@ -78,8 +78,12 @@ describe('isPlantWithered', () => {
     expect(isPlantWithered(PlantStage.BUD, weekAgo, now)).toBe(true);
   });
 
-  it('씨앗과 꽃은 숙이지 않는다', () => {
-    expect(isPlantWithered(PlantStage.SEED, weekAgo, now)).toBe(false);
+  it('씨앗도 마르고, 한 번도 안 했으면 마르지 않는다', () => {
+    expect(isPlantWithered(PlantStage.SEED, weekAgo, now)).toBe(true);
+    expect(isPlantWithered(PlantStage.SEED, null, now)).toBe(false);
+  });
+
+  it('꽃은 시들지 않는다', () => {
     expect(isPlantWithered(PlantStage.FLOWER, weekAgo, now)).toBe(false);
   });
 });
