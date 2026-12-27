@@ -82,7 +82,7 @@ describe('reminders (e2e)', () => {
     expect(sent).toEqual([
       {
         token: 'phone',
-        body: "화장실 몬스터가 깨어 있어요. 오늘은 '변기 청소' 어때요?",
+        body: "화장실 몬스터가 깨어 있어요. '변기 청소', 10분이면 끝나요.",
         data: { type: 'daily' },
       },
     ]);
@@ -99,9 +99,7 @@ describe('reminders (e2e)', () => {
 
     await sweepAt('2026-12-27T11:00:00Z');
 
-    expect(sent[0].body).toContain(
-      "부엌 몬스터가 깨어 있어요. 오늘은 '설거지'",
-    );
+    expect(sent[0].body).toContain("부엌 몬스터가 깨어 있어요. '설거지', 10분");
   });
 
   it('모두 끝냈거나, 알림을 껐거나, 온보딩 전이면 보내지 않는다', async () => {

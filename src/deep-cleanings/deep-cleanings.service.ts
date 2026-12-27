@@ -132,6 +132,12 @@ export class DeepCleaningsService {
       id,
       finishedAt,
     );
+    /** 첫 기록으로 봐야 한다. 뒤의 기록으로 보면 오늘을 이미 센 날로 봐서 자란 것을 놓친다. */
+    const plant = await this.choreRecordsService.getPlantAfter(
+      records[0],
+      user.timezone,
+      manager,
+    );
     const isEnough = records.length * 2 >= deepCleaning.choreIds.length;
     const trophy = isEnough
       ? await this.getTrophy(manager, user, finishedAt)
@@ -141,6 +147,7 @@ export class DeepCleaningsService {
       isFirstKill: firstKillAt?.getTime() === finishedAt.getTime(),
       boss: { reducedCells, ...effect },
       trophy,
+      plant,
     };
   }
 

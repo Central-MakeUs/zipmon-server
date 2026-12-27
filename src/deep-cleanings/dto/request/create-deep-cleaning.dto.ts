@@ -24,7 +24,8 @@ export class CreateDeepCleaningDto {
   @ApiProperty({
     type: [Number],
     example: [31, 45, 52],
-    description: '체크리스트에 있던 집안일 전부',
+    description:
+      '시작할 때 체크리스트에 있던 집안일 전부. 도중에 뺀 것도 넣는다',
   })
   @IsArray(options)
   @ArrayMinSize(1, options)

@@ -22,7 +22,7 @@
 | 필드 | 타입 | 필수 | 설명 |
 | --- | --- | --- | --- |
 | requestId | string(UUID) | O | 앱이 대청소마다 새로 만드는 값. 다시 보낼 때는 같은 값을 쓴다 |
-| choreIds | number[] | O | 체크리스트에 있던 내 집안일의 id 전부. 1개 이상, 겹치면 400 |
+| choreIds | number[] | O | **시작할 때** 체크리스트에 있던 내 집안일의 id 전부. 도중에 목록에서 뺀 것도 넣는다. 1개 이상, 겹치면 400 |
 | doneChoreIds | number[] | O | 그중 끝낸 것. 1개 이상, 겹치거나 `choreIds`에 없는 것이 있으면 400 |
 
 ```json
@@ -42,7 +42,8 @@
   "trophy": {
     "result": "earned",
     "reward": { "code": "deep_cleaning_trophy", "name": "대청소 트로피" }
-  }
+  },
+  "plant": { "stage": "sprout", "flowerCode": null, "isStageUp": true }
 }
 ```
 
@@ -52,6 +53,8 @@
 | boss.reducedCells | 이 대청소가 줄인 칸. 큰 몬스터가 없는 첫 주에는 0이다. 하루 8칸 상한 때문에 끝낸 수보다 작을 수 있다 |
 | boss.isDefeatedNow | 이 대청소로 큰 몬스터를 재웠는지. "확인" 뒤에 W-4를 띄운다 |
 | boss.reward | 재우고 받은 기념품. 없으면 `null` |
+| plant.stage, plant.flowerCode | [chores](chores.md)의 `GET /users/me/room`과 같다 |
+| plant.isStageUp | 이 대청소로 화분이 자랐는지. R-1 토스트를 띄운다 |
 
 | trophy.result | 뜻 | reward |
 | --- | --- | --- |
@@ -59,6 +62,7 @@
 | `already_earned` | 이번 달에 이미 받음 | 값 있음 |
 | `not_enough` | 절반을 못 채움 | `null` |
 
+- 트로피의 "절반 이상"은 `choreIds` 전체로 센다. 도중에 뺀 것을 빼고 보내면 절반을 못 채워도 트로피가 나가므로, 앱은 시작할 때의 목록을 기기에 남겨 둔다.
 - 처치 시각은 모두 서버가 요청을 받은 시각이다. 자정을 넘겨 끝내면 끝낸 날의 기록이 된다.
 - 기록마다 다음 등장일과 큰 몬스터 칸이 바뀌는 것은 [records](records.md)의 처치 기록과 같다. 걸린 시간은 재지 않는다.
 - 빨래 널기와 개기를 함께 끝내면 개기는 전에 넌 빨래를 갠 것으로 본다. 지금 넌 빨래의 개기는 다음 날 나타난다 (제안).

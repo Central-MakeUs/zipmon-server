@@ -87,7 +87,11 @@ export class RemindersService {
 
     return {
       title: REMINDERS_MESSAGE.TITLE,
-      body: REMINDERS_MESSAGE.daily(chore.monsterName, chore.choreName),
+      body: REMINDERS_MESSAGE.daily(
+        chore.monsterName,
+        chore.choreName,
+        chore.estimatedMinutes,
+      ),
       data: { type: PushType.DAILY },
     };
   }

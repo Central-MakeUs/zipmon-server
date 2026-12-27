@@ -25,11 +25,15 @@ export class ChoreRecordsRepository {
     return this.repositoryOf(manager).findOne({ where });
   }
 
+  /** 기록한 순서대로. */
   async findByDeepCleaningId(
     deepCleaningId: number,
     manager?: EntityManager,
   ): Promise<ChoreRecordModel[]> {
-    return this.repositoryOf(manager).find({ where: { deepCleaningId } });
+    return this.repositoryOf(manager).find({
+      where: { deepCleaningId },
+      order: { id: 'ASC' },
+    });
   }
 
   /** `start` 이상 `end` 미만. 오래된 것부터. 삭제한 집안일의 기록도 준다. */

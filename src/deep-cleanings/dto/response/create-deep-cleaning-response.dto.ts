@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { BossRecordEffectResponseDto } from 'src/bosses/dto/response/boss-record-effect-response.dto';
+import { RecordPlantResponseDto } from 'src/records/dto/response/record-plant-response.dto';
 import { RewardSummaryResponseDto } from 'src/rewards/dto/response/reward-summary-response.dto';
 import { TrophyResult } from '../../const/trophy-result.const';
 
@@ -25,4 +26,7 @@ export class CreateDeepCleaningResponseDto {
 
   @ApiProperty({ type: DeepCleaningTrophyResponseDto })
   trophy: DeepCleaningTrophyResponseDto;
+
+  @ApiProperty({ type: RecordPlantResponseDto })
+  plant: RecordPlantResponseDto;
 }

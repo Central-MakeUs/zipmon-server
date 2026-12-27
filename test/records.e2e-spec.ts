@@ -525,6 +525,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
             result: 'earned',
             reward: { code: 'deep_cleaning_trophy', name: '대청소 트로피' },
           },
+          plant: { stage: 'seed', flowerCode: null, isStageUp: false },
         },
       });
       const { data } = await user.call('get', '/records?month=2026-12');
@@ -539,6 +540,31 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       ).toBe('2026-12-28');
       const boss = await user.call('get', '/bosses/current');
       expect(boss.data.boss.remainingCells).toBe(13);
+    });
+
+    it('화분이 자란 날에는 여러 개를 끝내도, 다시 보내도 isStageUp 이 true 다', async () => {
+      const idOf = await select(31, 32, 33);
+      await clean([idOf(31)]);
+      setNow('2026-12-22T00:00:00Z');
+      await clean([idOf(31)]);
+
+      setNow('2026-12-23T00:00:00Z');
+      const choreIds = [idOf(33), idOf(31), idOf(32)];
+      const requestId = crypto.randomUUID();
+      const first = await clean(choreIds, choreIds, requestId);
+      const again = await clean(choreIds, choreIds, requestId);
+      expect(first.data.plant).toEqual({
+        stage: 'sprout',
+        flowerCode: null,
+        isStageUp: true,
+      });
+      expect(again).toEqual(first);
+
+      const later = await clean([idOf(31)]);
+      expect(later.data.plant).toMatchObject({
+        stage: 'sprout',
+        isStageUp: false,
+      });
     });
 
     it('같은 달에 또 하면 already_earned, 절반을 못 채우면 not_enough 다', async () => {

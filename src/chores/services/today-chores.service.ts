@@ -188,7 +188,11 @@ export class TodayChoresService {
   async findChoreToRemind(
     user: UserModel,
     today: string,
-  ): Promise<{ choreName: string; monsterName: string } | null> {
+  ): Promise<{
+    choreName: string;
+    estimatedMinutes: number;
+    monsterName: string;
+  } | null> {
     const zoneInfoMap = await this.sectionsService.findZoneInfoMap();
     await this.pickTodayChores(user, today, zoneInfoMap);
 
@@ -207,6 +211,7 @@ export class TodayChoresService {
     /** 등장일 순으로 조회했으므로 첫 집안일이 가장 오래 밀린 것이다. */
     return {
       choreName: zone.chores[0].name,
+      estimatedMinutes: zone.chores[0].estimatedMinutes,
       monsterName: zoneInfoMap.get(zone.zoneCode)?.monsterName ?? '',
     };
   }
