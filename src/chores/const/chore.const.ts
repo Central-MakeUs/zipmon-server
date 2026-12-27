@@ -11,9 +11,6 @@ export const CHORE_STEPS_MAX = 5;
 /** 하루에 깨어나는 몬스터(구역) 수의 상한. 매일 하는 일과 직접 깨운 집안일은 세지 않는다. */
 export const DAILY_AWAKE_ZONE_LIMIT = 5;
 
-/** 한 번에 같이 시작할 수 있는 집안일 수. 타이머는 집안일마다 따로 돌고 기록도 따로 남는다(H-1d~H-1l). */
-export const MULTI_START_LIMIT = 2;
-
 /** `user_chores.name` 컬럼 길이. */
 export const CHORE_NAME_MAX_LENGTH = 30;
 export const CHORE_STEP_MAX_LENGTH = 50;

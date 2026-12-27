@@ -4,7 +4,7 @@ export class MonsterTypeResponseDto {
   @ApiProperty({ example: 'bubble' })
   code: string;
 
-  @ApiProperty({ example: '거품 몬스터' })
+  @ApiProperty({ example: '화장실 몬스터' })
   name: string;
 }
 

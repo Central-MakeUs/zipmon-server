@@ -12,7 +12,7 @@
 | A. 계정 | user_devices | 푸시 토큰, 푸시 on/off |
 | A. 계정 | refresh_tokens | 로그인을 유지하는 재발급 토큰 |
 | B. 마스터 | sections | 섹션(거실, 부엌, 화장실)과 섹션의 몬스터 종류 |
-| B. 마스터 | monster_types | 몬스터 종류(쿠션, 냄비, 거품) |
+| B. 마스터 | monster_types | 섹션의 몬스터 종류와 이름 |
 | B. 마스터 | zones | 섹션 안의 구역 15개, 구역의 몬스터 색 |
 | B. 마스터 | furniture | 집안일과 연결된 가구, 몬스터가 설 순서 |
 | B. 마스터 | chore_templates | 기본 집안일 41개, 기본 주기, 기본 시간, 단계 |
@@ -43,7 +43,7 @@
 | auth_provider | VARCHAR(10) | NOT NULL | google / apple |
 | provider_uid | VARCHAR(255) | NOT NULL, UNIQUE(auth_provider, provider_uid) | 소셜 계정 식별자 |
 | nickname | VARCHAR(10) | NULL, UNIQUE | 한글·영문·숫자 2~10자. 온보딩 전에는 NULL |
-| avatar_no | SMALLINT | NOT NULL, DEFAULT 1 | 몬스터 아바타 1~6 |
+| avatar_no | SMALLINT | NOT NULL, DEFAULT 1 | 사람 얼굴 아바타 1~16 |
 | timezone | VARCHAR(40) | NOT NULL, DEFAULT 'Asia/Seoul' | 등장일과 알림 시각 계산 기준. 앱을 열 때마다 기기 값으로 갱신한다 |
 | terms_agreed_at | TIMESTAMP | NULL | 약관에 동의한 시각. 로그인 화면(O-2)의 안내 문구로 동의를 받으므로 계정을 만들 때 적는다. 약관 버전은 저장하지 않는다 |
 | onboarded_at | TIMESTAMP | NULL | 온보딩을 끝낸 시각. NULL이면 온보딩 화면으로 보낸다 |
@@ -111,7 +111,7 @@
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
 | code | VARCHAR(20) | PK | cushion / pot / bubble |
-| name | VARCHAR(20) | NOT NULL | 쿠션 몬스터, 냄비 몬스터, 거품 몬스터 |
+| name | VARCHAR(20) | NOT NULL | 거실 몬스터, 부엌 몬스터, 화장실 몬스터. 저녁 알림 문구에도 쓴다 |
 
 ### zones
 
@@ -336,13 +336,13 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 
 ### 여러 개 골라 한 번에 시작 (H-1d~H-1l)
 
-한 번에 2개까지 고를 수 있다. 앱이 고른 집안일을 한 화면에 나열하고 타이머를 집안일마다 따로 돌린다(동시에 흐른다). "처치했어요"를 누른 집안일만 그 타이머의 시간으로 기록하므로, 하나만 했을 때와 똑같이 저장하고 함께 시작했다는 값은 두지 않는다.
+한 번에 4개까지 담을 수 있고, 섹션을 섞어도 된다. 타이머는 1개이고 담은 순서대로 하나씩 한다. 하나를 끝내면 앱이 3초를 센 뒤 다음 일을 시작한다(H-1m). 끝낸 집안일마다 따로 기록하므로, 하나만 했을 때와 똑같이 저장하고 함께 시작했다는 값은 두지 않는다. 개수는 앱이 막고 서버는 검사하지 않는다. 3초와 "잠깐 멈춤"으로 멈춘 시간은 앱이 빼고 duration_sec을 보낸다.
 
 | 동작 | 처리 |
 | --- | --- |
 | 하나를 끝냄 (H-1k) | chore_records에 source = timer로 한 행을 만들고, 그 집안일의 duration_sec과 다음 등장일을 기록한다 |
 | 중간에 그만둠 | 이미 끝낸 집안일의 기록은 그대로 남는다. 나머지는 깨어 있는 그대로 둔다 |
-| 예상 시간이 지남 (H-1l) | 앱이 그 카드에만 표시한다. 서버에는 남지 않는다 |
+| 예상 시간이 지남 (H-1l) | 앱이 화면에만 표시한다. 서버에는 남지 않는다 |
 
 ---
 
@@ -393,7 +393,7 @@ custom_steps는 직접 추가한 집안일만 쓴다. 집안일 추가(M-5)와 �
 | id | BIGINT | PK |  |
 | user_id | BIGINT | NOT NULL, FK users, UNIQUE(user_id, week_start) | 한 주에 한 마리 |
 | week_start | DATE | NOT NULL | 그 주 월요일. 일요일 밤에 끝난다 |
-| total_cells | SMALLINT | NOT NULL | 체력(칸 수). 1차는 10으로 고정이다. 나중에 값을 바꿔도 지난 주가 틀어지지 않게 만들 때의 값을 적어 둔다 |
+| total_cells | SMALLINT | NOT NULL | 체력(칸 수). 1차는 15로 고정이다. 나중에 값을 바꿔도 지난 주가 틀어지지 않게 만들 때의 값을 적어 둔다 |
 | status | VARCHAR(10) | NOT NULL, DEFAULT 'active' | active / defeated(재움) / expired(일요일 끝) |
 | defeated_at | TIMESTAMP | NULL |  |
 
@@ -401,10 +401,10 @@ expired는 다음 주 큰 몬스터를 만들 때 지난주 것이 active로 남
 
 ### 남은 칸 계산
 
-끝낸 집안일 1개가 1칸이다. 타이머로 끝낸 것, "이미 했어요", 대청소에서 한 것을 똑같이 센다. 대청소 전용 칸은 없다. 하루에 4칸까지만 줄어든다.
+끝낸 집안일 1개가 1칸이다. 타이머로 끝낸 것, "이미 했어요", 대청소에서 한 것을 똑같이 센다. 대청소 전용 칸은 없다. 하루에 8칸까지만 줄어든다.
 
 ```
-줄인 칸 = 이번 주 날짜마다 min(4, 그날의 chore_records 수)를 더한 값
+줄인 칸 = 이번 주 날짜마다 min(8, 그날의 chore_records 수)를 더한 값
 남은 칸 = max(0, total_cells - 줄인 칸)
 ```
 

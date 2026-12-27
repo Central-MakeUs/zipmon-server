@@ -12,7 +12,7 @@ export class TopChoreResponseDto {
 }
 
 export class WeekBossResponseDto {
-  @ApiProperty({ example: 10 })
+  @ApiProperty({ example: 15 })
   totalCells: number;
 
   @ApiProperty({ example: 7, description: '채운 칸' })

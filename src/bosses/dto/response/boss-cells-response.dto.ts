@@ -5,6 +5,6 @@ export class BossCellsResponseDto {
   @ApiProperty({ example: 4 })
   remainingCells: number;
 
-  @ApiProperty({ example: 10 })
+  @ApiProperty({ example: 15 })
   totalCells: number;
 }

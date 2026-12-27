@@ -59,7 +59,7 @@
 | 필드 | 타입 | 필수 | 설명 |
 | --- | --- | --- | --- |
 | nickname | string | - | 한글·영문·숫자 2~10자 |
-| avatarNo | number | - | 1~6 |
+| avatarNo | number | - | 1~16 |
 | timezone | string | - | IANA 이름. 예: `Asia/Seoul` |
 
 ```json

@@ -56,6 +56,7 @@ describe('users · notifications · sections · rewards (e2e)', () => {
       const { token } = await createUser('a');
 
       await call('patch', '/users/me', token, { nickname: '먼지사냥꾼' });
+      await call('patch', '/users/me', token, { avatarNo: 16 });
       const response = await call('patch', '/users/me', token, {
         timezone: 'America/New_York',
       });
@@ -64,7 +65,7 @@ describe('users · notifications · sections · rewards (e2e)', () => {
       expect(response.data).toEqual({
         id: 1,
         nickname: '먼지사냥꾼',
-        avatarNo: 1,
+        avatarNo: 16,
         isOnboarded: false,
       });
       const me = await call('get', '/users/me', token);
@@ -116,7 +117,8 @@ describe('users · notifications · sections · rewards (e2e)', () => {
     it.each([
       [{ nickname: '가' }],
       [{ nickname: '한 칸' }],
-      [{ avatarNo: 7 }],
+      [{ avatarNo: 0 }],
+      [{ avatarNo: 17 }],
       [{ timezone: '+09:00' }],
       [{ timezone: 'Asia/Nowhere' }],
       [{ onboardedAt: '2026-12-23' }],

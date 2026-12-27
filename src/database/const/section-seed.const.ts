@@ -5,9 +5,9 @@ import { ZoneModel } from 'src/sections/entities/zone.entity';
 
 /** 값의 근거는 `docs/db-spec.md` 명세 B 와 구글 시트(집구조-에셋-몬스터)다. */
 export const MONSTER_TYPE_SEEDS: MonsterTypeModel[] = [
-  { code: 'cushion', name: '쿠션 몬스터' },
-  { code: 'pot', name: '냄비 몬스터' },
-  { code: 'bubble', name: '거품 몬스터' },
+  { code: 'cushion', name: '거실 몬스터' },
+  { code: 'pot', name: '부엌 몬스터' },
+  { code: 'bubble', name: '화장실 몬스터' },
 ];
 
 export const SECTION_SEEDS: Omit<SectionModel, 'monsterType'>[] = [

@@ -22,9 +22,9 @@
     "weekStart": "2026-12-21",
     "weekEnd": "2026-12-27",
     "status": "active",
-    "totalCells": 10,
-    "remainingCells": 9,
-    "todayRemainingCells": 3,
+    "totalCells": 15,
+    "remainingCells": 14,
+    "todayRemainingCells": 7,
     "defeatedAt": null,
     "reward": null
   }
@@ -35,7 +35,7 @@
 | --- | --- |
 | boss.status | `active` / `defeated` |
 | boss.remainingCells | 남은 칸. 재웠으면 0 |
-| boss.todayRemainingCells | 오늘 더 줄일 수 있는 칸. 하루 4칸과 남은 칸 중 작은 쪽. 재웠으면 0 |
+| boss.todayRemainingCells | 오늘 더 줄일 수 있는 칸. 하루 8칸과 남은 칸 중 작은 쪽. 재웠으면 0 |
 | boss.reward | 재웠을 때 받은 기념품 `{ "code", "name", "earnedAt" }`. 아니면 `null` |
 
 ## GET /bosses/current/cells
@@ -55,7 +55,7 @@
 }
 ```
 
-- 채운 칸만 번호순으로 준다. 하루 4칸을 넘겼거나 다 채운 뒤에 한 집안일은 넣지 않는다.
+- 채운 칸만 번호순으로 준다. 하루 8칸을 넘겼거나 다 채운 뒤에 한 집안일은 넣지 않는다.
 - 기록을 되돌리면 번호를 다시 매긴다.
 - 전체 칸 수와 남은 칸은 `GET /bosses/current`가 준다.
 
@@ -82,7 +82,7 @@
   ],
   "otherChoreCount": 2,
   "otherCount": 3,
-  "boss": { "totalCells": 10, "filledCells": 10, "defeatedAt": "2026-12-26T01:10:00.000Z" }
+  "boss": { "totalCells": 15, "filledCells": 12, "defeatedAt": null }
 }
 ```
 

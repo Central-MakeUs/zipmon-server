@@ -20,7 +20,7 @@
     {
       "code": "bath",
       "name": "화장실",
-      "monsterType": { "code": "bubble", "name": "거품 몬스터" },
+      "monsterType": { "code": "bubble", "name": "화장실 몬스터" },
       "zones": [
         {
           "code": "bath_toilet",

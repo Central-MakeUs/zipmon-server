@@ -49,7 +49,7 @@
 | 필드 | 설명 |
 | --- | --- |
 | isFirstKill | 이 계정의 첫 처치인지. S-6을 띄운다 |
-| boss.reducedCells | 이 대청소가 줄인 칸. 하루 4칸 상한 때문에 끝낸 수보다 작을 수 있다 |
+| boss.reducedCells | 이 대청소가 줄인 칸. 하루 8칸 상한 때문에 끝낸 수보다 작을 수 있다 |
 | boss.isDefeatedNow | 이 대청소로 큰 몬스터를 재웠는지. "확인" 뒤에 W-4를 띄운다 |
 | boss.reward | 재우고 받은 기념품. 없으면 `null` |
 

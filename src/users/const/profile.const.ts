@@ -2,9 +2,9 @@
 export const NICKNAME_MIN_LENGTH = 2;
 export const NICKNAME_MAX_LENGTH = 10;
 
-/** 몬스터 아바타는 1~6번이다(O-3). */
+/** 아바타(사람 얼굴)는 1~16번이다(O-3). */
 export const AVATAR_NO_MIN = 1;
-export const AVATAR_NO_MAX = 6;
+export const AVATAR_NO_MAX = 16;
 
 /** 기기 시간대를 아직 못 받은 계정의 기본값. 앱을 열 때마다 기기 값으로 갱신한다. */
 export const DEFAULT_TIMEZONE = 'Asia/Seoul';

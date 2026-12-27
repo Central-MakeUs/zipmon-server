@@ -143,7 +143,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
         wakeOn: '2026-12-28',
       });
       const current = await user.call('get', '/bosses/current');
-      expect(current.data.boss.remainingCells).toBe(9);
+      expect(current.data.boss.remainingCells).toBe(14);
       await user.call('delete', '/records/1');
       const never = await user.call('get', `/chores/${idOf(31)}`);
       expect(never.data.lastDoneAt).toBeNull();
@@ -221,13 +221,13 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
   });
 
   describe('큰 몬스터', () => {
-    /** 월·화 4개씩, 수요일에 2개를 끝내 10칸을 채운다. */
+    /** 월요일에 상한을 넘겨 9개, 화요일에 5개, 수요일에 2개를 끝내 15칸을 채운다. */
     const defeat = async (choreId: number) => {
       const requestId = crypto.randomUUID();
-      for (const day of ['21', '22']) {
-        setNow(`2026-12-${day}T00:00:00Z`);
-        for (let i = 0; i < 5; i += 1) await finish(choreId);
-      }
+      setNow('2026-12-21T00:00:00Z');
+      for (let i = 0; i < 9; i += 1) await finish(choreId);
+      setNow('2026-12-22T00:00:00Z');
+      for (let i = 0; i < 5; i += 1) await finish(choreId);
       setNow('2026-12-23T00:00:00Z');
       await finish(choreId);
       setNow('2026-12-23T01:00:00Z');
@@ -236,7 +236,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       return { last, requestId };
     };
 
-    it('하루 4칸까지만 줄이고, 0이 되면 재우고 트로피를 준다', async () => {
+    it('하루 8칸까지만 줄이고, 0이 되면 재우고 트로피를 준다', async () => {
       const idOf = await user.select(31);
       const { last, requestId } = await defeat(idOf(31));
 
@@ -261,7 +261,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
         weekStart: '2026-12-21',
         weekEnd: '2026-12-27',
         status: 'defeated',
-        totalCells: 10,
+        totalCells: 15,
         remainingCells: 0,
         todayRemainingCells: 0,
         defeatedAt: '2026-12-23T01:00:00.000Z',
@@ -272,14 +272,14 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
         },
       });
 
-      /** 하루 4칸을 넘긴 것과 다 채운 뒤에 한 것은 빠진다. */
+      /** 하루 8칸을 넘긴 것과 다 채운 뒤에 한 것은 빠진다. */
       const filled = await user.call('get', '/bosses/current/cells');
       expect(filled.data).toEqual({
         weekStart: '2026-12-21',
         weekEnd: '2026-12-27',
         cells: [
-          ...Array<string>(4).fill('2026-12-21'),
-          ...Array<string>(4).fill('2026-12-22'),
+          ...Array<string>(8).fill('2026-12-21'),
+          ...Array<string>(5).fill('2026-12-22'),
           ...Array<string>(2).fill('2026-12-23'),
         ].map((doneOn, index) => ({
           cellNo: index + 1,
@@ -289,8 +289,8 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       });
       const summary = await user.call('get', '/weekly-summaries/2026-12-21');
       expect(summary.data.boss).toEqual({
-        totalCells: 10,
-        filledCells: 10,
+        totalCells: 15,
+        filledCells: 15,
         defeatedAt: '2026-12-23T01:00:00.000Z',
       });
     });
@@ -336,8 +336,8 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
 
       const summary = await user.call('get', '/weekly-summaries/2026-12-21');
       expect(summary.data.boss).toEqual({
-        totalCells: 10,
-        filledCells: 9,
+        totalCells: 15,
+        filledCells: 14,
         defeatedAt: null,
       });
       await expect(
@@ -347,13 +347,13 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       ).resolves.toEqual([{ status: 'expired' }, { status: 'active' }]);
     });
 
-    it('못 재우면 지난주 요약에 채운 칸을 주고, 새 몬스터는 10칸부터다', async () => {
+    it('못 재우면 지난주 요약에 채운 칸을 주고, 새 몬스터는 15칸부터다', async () => {
       const idOf = await user.select(31);
-      for (let i = 0; i < 5; i += 1) await finish(idOf(31));
+      for (let i = 0; i < 9; i += 1) await finish(idOf(31));
       const { data: active } = await user.call('get', '/bosses/current');
       expect(active.boss).toMatchObject({
         status: 'active',
-        remainingCells: 6,
+        remainingCells: 7,
         todayRemainingCells: 0,
       });
 
@@ -367,8 +367,8 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
           boss: expect.objectContaining({
             weekStart: '2026-12-28',
             status: 'active',
-            remainingCells: 10,
-            todayRemainingCells: 4,
+            remainingCells: 15,
+            todayRemainingCells: 8,
           }) as object,
         });
       }
@@ -380,9 +380,9 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       });
       const lastWeek = await user.call('get', '/weekly-summaries/2026-12-21');
       expect(lastWeek.data).toMatchObject({
-        doneCount: 5,
+        doneCount: 9,
         activeDates: ['2026-12-21'],
-        boss: { totalCells: 10, filledCells: 4, defeatedAt: null },
+        boss: { totalCells: 15, filledCells: 8, defeatedAt: null },
       });
       await expect(
         dataSource.query(
@@ -416,7 +416,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
         ],
         otherChoreCount: 1,
         otherCount: 1,
-        boss: { totalCells: 10, filledCells: 4, defeatedAt: null },
+        boss: { totalCells: 15, filledCells: 7, defeatedAt: null },
       });
 
       const empty = await user.call('get', '/weekly-summaries/2026-12-14');
@@ -481,7 +481,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
         )?.wakeOn,
       ).toBe('2026-12-28');
       const boss = await user.call('get', '/bosses/current');
-      expect(boss.data.boss.remainingCells).toBe(8);
+      expect(boss.data.boss.remainingCells).toBe(13);
     });
 
     it('같은 달에 또 하면 already_earned, 절반을 못 채우면 not_enough 다', async () => {
@@ -508,9 +508,9 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       ]);
     });
 
-    it('오늘 이미 3칸을 줄였으면 둘을 해도 대청소가 줄인 칸은 1이다', async () => {
+    it('오늘 이미 7칸을 줄였으면 둘을 해도 대청소가 줄인 칸은 1이다', async () => {
       const idOf = await user.select(31, 32);
-      for (let i = 0; i < 3; i += 1) await finish(idOf(31));
+      for (let i = 0; i < 7; i += 1) await finish(idOf(31));
       setNow('2026-12-21T01:00:00Z');
 
       const { data } = await clean([idOf(31), idOf(32)]);
@@ -519,12 +519,12 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       expect(data.isFirstKill).toBe(false);
     });
 
-    it('10칸을 채우면 재운 것과 작은 트로피도 준다', async () => {
+    it('15칸을 채우면 재운 것과 작은 트로피도 준다', async () => {
       const idOf = await user.select(31, 32);
-      for (const day of ['21', '22']) {
-        setNow(`2026-12-${day}T00:00:00Z`);
-        for (let i = 0; i < 4; i += 1) await finish(idOf(31));
-      }
+      setNow('2026-12-21T00:00:00Z');
+      for (let i = 0; i < 8; i += 1) await finish(idOf(31));
+      setNow('2026-12-22T00:00:00Z');
+      for (let i = 0; i < 5; i += 1) await finish(idOf(31));
       setNow('2026-12-23T00:00:00Z');
 
       const { data } = await clean([idOf(31), idOf(32)]);
