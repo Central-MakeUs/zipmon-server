@@ -124,7 +124,7 @@ export class RecordsService {
         throw new NotFoundException(RECORDS_MESSAGE.RECORD_NOT_FOUND);
       }
       if (record.source === ChoreRecordSource.DEEP_CLEANING) {
-        throw new ConflictException(RECORDS_MESSAGE.DEEP_CLEANING_RECORD);
+        throw new ConflictException(RECORDS_MESSAGE.RECORD_FROM_DEEP_CLEANING);
       }
 
       const latest = await this.choreRecordsService.findLatestRecordOfChore(
@@ -132,7 +132,7 @@ export class RecordsService {
         manager,
       );
       if (latest?.id !== record.id) {
-        throw new ConflictException(RECORDS_MESSAGE.NOT_LATEST);
+        throw new ConflictException(RECORDS_MESSAGE.RECORD_NOT_LATEST);
       }
 
       await manager.delete(ChoreRecordModel, { id: record.id });

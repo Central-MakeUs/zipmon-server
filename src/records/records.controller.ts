@@ -2,6 +2,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   Query,
   UseGuards,
@@ -41,11 +42,13 @@ export class RecordsController {
   }
 
   @ApiOperation({ summary: '처치 되돌리기 API' })
-  @ApiResponse({ status: 200, description: '성공' })
+  @ApiResponse({ status: 204, description: '성공' })
   @ApiResponse({
     status: 409,
-    description: '가장 최근 기록이 아니거나 대청소에서 만든 기록',
+    description:
+      'RECORD_NOT_LATEST — 가장 최근 기록이 아님 / RECORD_FROM_DEEP_CLEANING — 대청소에서 만든 기록',
   })
+  @HttpCode(204)
   @Delete(':id')
   deleteRecord(
     @Param('id', ParsePgIntPipe) id: number,

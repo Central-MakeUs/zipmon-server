@@ -51,7 +51,10 @@ export class UsersController {
     description: '성공',
     type: GetMyProfileResponseDto,
   })
-  @ApiResponse({ status: 409, description: '다른 사람이 쓰는 닉네임' })
+  @ApiResponse({
+    status: 409,
+    description: 'NICKNAME_TAKEN — 다른 사람이 쓰는 닉네임',
+  })
   @Patch('me')
   updateUser(
     @Body() body: UpdateUserDto,

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, HttpCode, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -19,7 +19,8 @@ export class UserAccountController {
   constructor(private readonly authService: AuthService) {}
 
   @ApiOperation({ summary: '계정 삭제 API' })
-  @ApiResponse({ status: 200, description: '성공' })
+  @ApiResponse({ status: 204, description: '성공' })
+  @HttpCode(204)
   @Delete('me')
   deleteMyAccount(
     @Body() body: DeleteMyAccountDto,

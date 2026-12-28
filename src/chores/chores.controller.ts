@@ -120,7 +120,7 @@ export class ChoresController {
   })
   @ApiResponse({
     status: 409,
-    description: '이미 내 집안일에 있는 기본 집안일',
+    description: 'CHORE_ALREADY_ADDED — 이미 내 집안일에 있는 기본 집안일',
   })
   @Post()
   createChore(
@@ -146,7 +146,8 @@ export class ChoresController {
   }
 
   @ApiOperation({ summary: '집안일 삭제 API' })
-  @ApiResponse({ status: 200, description: '성공' })
+  @ApiResponse({ status: 204, description: '성공' })
+  @HttpCode(204)
   @Delete(':id')
   deleteChore(
     @Param('id', ParsePgIntPipe) id: number,
@@ -172,7 +173,10 @@ export class ChoresController {
 
   @ApiOperation({ summary: '집안일 지금 깨우기 API' })
   @ApiResponse({ status: 200, description: '성공', type: WakeChoreResponseDto })
-  @ApiResponse({ status: 409, description: '오늘 이미 한 집안일' })
+  @ApiResponse({
+    status: 409,
+    description: 'CHORE_ALREADY_DONE_TODAY — 오늘 이미 한 집안일',
+  })
   @HttpCode(200)
   @Post(':id/wake')
   wakeChore(

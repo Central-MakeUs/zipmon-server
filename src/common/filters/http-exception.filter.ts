@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { ErrorResponse } from '../const/response-envelope.const';
 import { toMessageString } from '../utils/to-message-string';
 
 @Catch()
@@ -42,33 +43,25 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
 
     if (exception instanceof HttpException) {
-      const exceptionResponse = exception.getResponse();
-      const errorMessage =
-        typeof exceptionResponse === 'string'
-          ? exceptionResponse
-          : toMessageString(
-              (exceptionResponse as { message?: unknown }).message,
-              'Error',
-            );
+      const payload = exception.getResponse();
+      const { code, message } = (
+        typeof payload === 'string' ? { message: payload } : payload
+      ) as { code?: string; message?: unknown };
+      /** 이유별 `code` 는 도메인의 `*_MESSAGE` 가 정한다. 형식 오류나 없는 경로처럼 정한 것이 없으면 상태 이름을 쓴다. */
+      const body: ErrorResponse = {
+        code: code ?? HttpStatus[status],
+        message: toMessageString(message, 'Error'),
+      };
 
-      response.status(status).json({
-        statusCode: status,
-        message: errorMessage,
-        data: {
-          code: `HTTP_${status}`,
-          message: errorMessage,
-        },
-      });
+      response.status(status).json(body);
       return;
     }
 
-    response.status(status).json({
-      statusCode: status,
+    const body: ErrorResponse = {
+      code: HttpStatus[status],
       message: 'Internal server error',
-      data: {
-        code: 'HTTP_500',
-        message: 'Internal server error',
-      },
-    });
+    };
+
+    response.status(status).json(body);
   }
 }

@@ -30,7 +30,8 @@ export class AuthController {
   })
   @ApiResponse({
     status: 401,
-    description: '없거나 이미 썼거나 만료된 토큰 — 로그인 화면으로 보낸다',
+    description:
+      'LOGIN_EXPIRED — 없거나 이미 썼거나 만료된 토큰 — 로그인 화면으로 보낸다',
   })
   @HttpCode(200)
   @Post('refresh')
@@ -42,8 +43,8 @@ export class AuthController {
 
   /** 액세스 토큰이 만료돼도 로그아웃할 수 있게 가드를 걸지 않는다. 주인은 재발급 토큰으로 찾는다. */
   @ApiOperation({ summary: '로그아웃 API' })
-  @ApiResponse({ status: 200, description: '성공' })
-  @HttpCode(200)
+  @ApiResponse({ status: 204, description: '성공' })
+  @HttpCode(204)
   @Post('logout')
   logout(@Body() body: LogoutDto): Promise<void> {
     return this.authService.logout(body);

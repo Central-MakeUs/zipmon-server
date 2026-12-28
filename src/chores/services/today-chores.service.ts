@@ -142,7 +142,7 @@ export class TodayChoresService {
         const date = getLocalDate(new Date(), lockedUser.timezone);
         const chore = await this.choresService.getChore(id, userId, manager);
         if (getChoreState(chore, date, lockedUser.timezone).isDoneToday) {
-          throw new ConflictException(CHORES_MESSAGE.ALREADY_DONE_TODAY);
+          throw new ConflictException(CHORES_MESSAGE.CHORE_ALREADY_DONE_TODAY);
         }
 
         await this.userChoresRepository.updateByIds(

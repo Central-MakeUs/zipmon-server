@@ -10,7 +10,10 @@ export const ACCESS_TOKEN_ISSUER = 'zip-mon';
 export const ACCESS_TOKEN_SECRET_MIN_LENGTH = 32;
 
 export const AUTH_TOKEN_MESSAGE = {
-  LOGIN_REQUIRED: '로그인이 필요합니다.',
+  LOGIN_REQUIRED: {
+    code: 'LOGIN_REQUIRED',
+    message: '로그인이 필요합니다.',
+  },
 };
 
 /** `AccessTokenGuard` 를 지난 요청. */

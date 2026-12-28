@@ -181,9 +181,9 @@
 - 되살린 집안일은 지난 기록과 마지막으로 한 날을 그대로 가진다 (제안).
 - 처음 부르면 온보딩을 끝낸 것으로 기록한다. 거실·부엌·화장실 화면에서 고른 것을 모아 마지막에 한 번만 부른다.
 
-| 코드 | 언제 |
-| --- | --- |
-| 404 | 없는 `templateId`가 있음 |
+| 상태 | `code` | 언제 |
+| --- | --- | --- |
+| 404 | `CHORE_TEMPLATE_NOT_FOUND` | 없는 `templateId`가 있음 |
 
 ## GET /chores
 
@@ -298,11 +298,13 @@
 
 빨래 셋 중 하나를 추가하면 나머지 둘도 함께 추가한다. 돌리기나 널기에 `cycleDays`를 보내면 둘이 같은 주기를 쓴다.
 
-| 코드 | 언제 |
-| --- | --- |
-| 400 | 빨래 개기인데 `cycleDays`를 보냄 |
-| 404 | 없는 `templateId`나 `zoneCode` |
-| 409 | 이미 내 집안일에 있는 `templateId` |
+| 상태 | `code` | 언제 |
+| --- | --- | --- |
+| 400 | `CHORE_STEPS_NOT_EDITABLE` | 기본 집안일인데 `steps`를 보냄 |
+| 400 | `CHORE_CYCLE_NOT_EDITABLE` | 빨래 개기인데 `cycleDays`를 보냄 |
+| 404 | `CHORE_TEMPLATE_NOT_FOUND` | 없는 `templateId` |
+| 404 | `ZONE_NOT_FOUND` | 없는 `zoneCode` |
+| 409 | `CHORE_ALREADY_ADDED` | 이미 내 집안일에 있는 `templateId` |
 
 ## PATCH /chores/{id}
 
@@ -321,16 +323,17 @@
 
 빨래 돌리기나 널기의 주기를 바꾸면 다른 쪽도 함께 바뀐다. 이름과 구역은 따로 바뀐다.
 
-| 코드 | 언제 |
-| --- | --- |
-| 400 | 기본 집안일인데 `steps`를 보냄, 빨래 개기인데 `cycleDays`를 보냄 |
-| 404 | 없는 `zoneCode` |
+| 상태 | `code` | 언제 |
+| --- | --- | --- |
+| 400 | `CHORE_STEPS_NOT_EDITABLE` | 기본 집안일인데 `steps`를 보냄 |
+| 400 | `CHORE_CYCLE_NOT_EDITABLE` | 빨래 개기인데 `cycleDays`를 보냄 |
+| 404 | `ZONE_NOT_FOUND` | 없는 `zoneCode` |
 
 ## DELETE /chores/{id}
 
 삭제 처리한다. 지난 기록은 남는다. 빨래 셋 중 하나를 삭제하면 셋을 함께 삭제한다. 화면 M-4.
 
-응답 200, `data`는 `null`
+응답 204, 본문 없음
 
 ## PUT /chores/{id}/snooze
 
@@ -374,6 +377,6 @@
 - 빨래 돌리기나 널기를 깨우면 다른 쪽도 함께 깨운다. 다른 쪽을 오늘 이미 했으면 그대로 둔다.
 - 할 때가 안 된 집안일을 미리 깨우면 `status`는 `today`다. 한 번도 안 한 집안일이면 `new`가 먼저다 (제안).
 
-| 코드 | 언제 |
-| --- | --- |
-| 409 | 오늘 이미 한 집안일 |
+| 상태 | `code` | 언제 |
+| --- | --- | --- |
+| 409 | `CHORE_ALREADY_DONE_TODAY` | 오늘 이미 한 집안일 |

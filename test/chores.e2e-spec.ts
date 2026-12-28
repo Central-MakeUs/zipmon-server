@@ -382,6 +382,9 @@ describe('chores (e2e)', () => {
       expect(responses.map(({ status }) => status).sort()).toEqual([
         201, 409, 409,
       ]);
+      expect(responses.find(({ status }) => status === 409)!.code).toBe(
+        'CHORE_ALREADY_ADDED',
+      );
       const { data } = responses.find(({ status }) => status === 201)!;
       expect(data).toMatchObject({
         name: '변기 청소',
@@ -389,7 +392,8 @@ describe('chores (e2e)', () => {
         wakeOn: '2027-01-02',
       });
 
-      await user.call('delete', `/chores/${data.id}`);
+      const deleted = await user.call('delete', `/chores/${data.id}`);
+      expect(deleted).toEqual({ status: 204, data: undefined });
       const again = await add();
       expect(again).toMatchObject({ status: 201, data: { id: data.id } });
     });
@@ -404,13 +408,21 @@ describe('chores (e2e)', () => {
       [400, { ...custom, baseMinutes: 181 }],
       [400, { ...custom, steps: ['1', '2', '3', '4', '5', '6'] }],
       [400, { ...custom, steps: [''] }],
-      [400, { templateId: 31, steps: ['x'] }],
-      [404, { ...custom, zoneCode: 'nowhere' }],
-      [404, { templateId: 999 }],
     ])('%i: %j', async (status, body) => {
       const response = await user.call('post', '/chores', body);
 
-      expect(response.status).toBe(status);
+      expect(response).toMatchObject({ status, code: 'BAD_REQUEST' });
+    });
+
+    it.each([
+      [400, 'CHORE_STEPS_NOT_EDITABLE', { templateId: 31, steps: ['x'] }],
+      [400, 'CHORE_CYCLE_NOT_EDITABLE', { templateId: 43, cycleDays: 3 }],
+      [404, 'ZONE_NOT_FOUND', { ...custom, zoneCode: 'nowhere' }],
+      [404, 'CHORE_TEMPLATE_NOT_FOUND', { templateId: 999 }],
+    ])('%i %s: %j', async (status, code, body) => {
+      const response = await user.call('post', '/chores', body);
+
+      expect(response).toMatchObject({ status, code });
     });
 
     it('주기를 바꾸면 마지막으로 한 날부터 다시 세고, 한 적 없으면 그대로다', async () => {
@@ -452,7 +464,10 @@ describe('chores (e2e)', () => {
       const template = await user.call('patch', `/chores/${idOf(31)}`, {
         steps: ['x'],
       });
-      expect(template.status).toBe(400);
+      expect(template).toMatchObject({
+        status: 400,
+        code: 'CHORE_STEPS_NOT_EDITABLE',
+      });
       const cleared = await user.call('patch', `/chores/${mine.id}`, {
         steps: [],
       });
@@ -477,6 +492,9 @@ describe('chores (e2e)', () => {
       ];
 
       expect(responses.map(({ status }) => status)).toEqual(Array(6).fill(404));
+      expect(responses.map(({ code }) => code)).toEqual(
+        Array(6).fill('CHORE_NOT_FOUND'),
+      );
     });
   });
 
@@ -771,7 +789,10 @@ describe('chores (e2e)', () => {
       const path = `/chores/${idOf(31)}/wake`;
 
       const sameDay = await user.call('post', path);
-      expect(sameDay.status).toBe(409);
+      expect(sameDay).toMatchObject({
+        status: 409,
+        code: 'CHORE_ALREADY_DONE_TODAY',
+      });
       setNow('2026-12-24T00:00:00Z');
       const nextDay = await user.call('post', path);
       expect(nextDay.data).toMatchObject({ status: 'today', overdueDays: 0 });

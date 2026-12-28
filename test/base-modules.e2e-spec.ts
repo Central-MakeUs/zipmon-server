@@ -44,10 +44,13 @@ describe('users · notifications · sections · rewards (e2e)', () => {
       .set('Authorization', `Bearer ${token ?? ''}`)
       .send(body);
 
+    const { data, code } = response.body as { data: unknown; code?: string };
+
     return {
       status: response.status,
       headers: response.headers as Record<string, string>,
-      data: (response.body as { data: unknown }).data,
+      data,
+      code,
     };
   };
 
@@ -87,6 +90,9 @@ describe('users · notifications · sections · rewards (e2e)', () => {
       expect(responses.map(({ status }) => status).sort()).toEqual([
         200, 409, 409,
       ]);
+      expect(responses.find(({ status }) => status === 409)!.code).toBe(
+        'NICKNAME_TAKEN',
+      );
     });
 
     it('닉네임을 쓸 수 있는지 알려 준다', async () => {
@@ -152,7 +158,7 @@ describe('users · notifications · sections · rewards (e2e)', () => {
       const old = await call('patch', '/devices/1', first.token, {
         pushOn: true,
       });
-      expect(old.status).toBe(404);
+      expect(old).toMatchObject({ status: 404, code: 'DEVICE_NOT_FOUND' });
     });
 
     it('pushOn 은 boolean 만 받고, id 는 정수만 받는다', async () => {

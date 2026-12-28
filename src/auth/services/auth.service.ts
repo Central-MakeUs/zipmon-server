@@ -119,7 +119,9 @@ export class AuthService {
 
     if (user.authProvider === Provider.APPLE) {
       if (!body.authorizationCode) {
-        throw new BadRequestException(AUTH_MESSAGE.AUTHORIZATION_CODE_REQUIRED);
+        throw new BadRequestException(
+          AUTH_MESSAGE.APPLE_AUTHORIZATION_CODE_REQUIRED,
+        );
       }
 
       /** 애플 쪽이 실패해도 사용자의 탈퇴는 막지 않는다. */

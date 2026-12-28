@@ -41,7 +41,7 @@ export class ChoreSelectionService {
     const templates =
       await this.choreTemplatesRepository.findByIds(templateIds);
     if (templates.length !== templateIds.length) {
-      throw new NotFoundException(CHORES_MESSAGE.TEMPLATE_NOT_FOUND);
+      throw new NotFoundException(CHORES_MESSAGE.CHORE_TEMPLATE_NOT_FOUND);
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -113,7 +113,7 @@ export class ChoreSelectionService {
     userId: number,
   ): Promise<GetChoreDetailResponseDto> {
     if (body.templateId != null && body.steps != null) {
-      throw new BadRequestException(CHORES_MESSAGE.STEPS_NOT_EDITABLE);
+      throw new BadRequestException(CHORES_MESSAGE.CHORE_STEPS_NOT_EDITABLE);
     }
 
     const templates = await this.choreTemplatesRepository.findByIds(
@@ -122,11 +122,11 @@ export class ChoreSelectionService {
     const template =
       templates.find((item) => item.id === body.templateId) ?? null;
     if (body.templateId != null && !template) {
-      throw new NotFoundException(CHORES_MESSAGE.TEMPLATE_NOT_FOUND);
+      throw new NotFoundException(CHORES_MESSAGE.CHORE_TEMPLATE_NOT_FOUND);
     }
 
     if (template?.cycleDays === null && body.cycleDays != null) {
-      throw new BadRequestException(CHORES_MESSAGE.CYCLE_NOT_EDITABLE);
+      throw new BadRequestException(CHORES_MESSAGE.CHORE_CYCLE_NOT_EDITABLE);
     }
 
     /** 직접 추가할 때 이름·구역·주기가 있는 것은 DTO 가 확인했다. */
@@ -163,7 +163,7 @@ export class ChoreSelectionService {
         );
       const chore = chores.find((item) => item.templateId === template.id);
       if (chore && chore.deletedAt === null) {
-        throw new ConflictException(CHORES_MESSAGE.ALREADY_ADDED);
+        throw new ConflictException(CHORES_MESSAGE.CHORE_ALREADY_ADDED);
       }
 
       /** 빨래는 하나를 추가하면 셋이 들어간다. 돌리기와 널기는 주기도 같다. */

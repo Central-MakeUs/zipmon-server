@@ -1,7 +1,4 @@
-import {
-  ServiceUnavailableException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import * as jose from 'jose';
@@ -107,7 +104,10 @@ describe('SocialIdTokenService.getProviderUid', () => {
 
     await expect(
       service.getProviderUid(Provider.GOOGLE, token),
-    ).rejects.toThrow(ServiceUnavailableException);
+    ).rejects.toMatchObject({
+      status: 503,
+      response: { code: 'SOCIAL_PROVIDER_UNAVAILABLE' },
+    });
   });
 
   it('클라이언트 ID 설정이 없으면 어떤 토큰도 받지 않는다', async () => {

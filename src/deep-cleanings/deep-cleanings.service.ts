@@ -42,7 +42,9 @@ export class DeepCleaningsService {
     userId: number,
   ): Promise<CreateDeepCleaningResponseDto> {
     if (body.doneChoreIds.some((id) => !body.choreIds.includes(id))) {
-      throw new BadRequestException(DEEP_CLEANINGS_MESSAGE.NOT_IN_CHECKLIST);
+      throw new BadRequestException(
+        DEEP_CLEANINGS_MESSAGE.CHORE_NOT_IN_CHECKLIST,
+      );
     }
 
     return this.dataSource.transaction(async (manager) => {

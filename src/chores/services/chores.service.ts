@@ -213,11 +213,11 @@ export class ChoresService {
       const user = await this.usersService.getUserForUpdate(manager, userId);
       const chore = await this.getChore(id, userId, manager);
       if (body.steps != null && chore.templateId !== null) {
-        throw new BadRequestException(CHORES_MESSAGE.STEPS_NOT_EDITABLE);
+        throw new BadRequestException(CHORES_MESSAGE.CHORE_STEPS_NOT_EDITABLE);
       }
 
       if (body.cycleDays != null && chore.cycleDays === null) {
-        throw new BadRequestException(CHORES_MESSAGE.CYCLE_NOT_EDITABLE);
+        throw new BadRequestException(CHORES_MESSAGE.CHORE_CYCLE_NOT_EDITABLE);
       }
 
       const cycleDays = body.cycleDays ?? chore.cycleDays;

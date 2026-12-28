@@ -12,6 +12,8 @@ export type Data = any;
 export interface E2eResponse {
   status: number;
   data: Data;
+  /** 실패했을 때만 있다. */
+  code?: string;
 }
 
 /** `Date` 만 바꾼다. 타이머까지 멈추면 DB 연결이 멈춘다. */
@@ -65,10 +67,9 @@ export class E2eUser {
       .set('Authorization', `Bearer ${token}`)
       .send(body);
 
-    return {
-      status: response.status,
-      data: (response.body as { data: unknown }).data,
-    };
+    const { data, code } = response.body as { data: unknown; code?: string };
+
+    return { status: response.status, data, code };
   }
 
   /** 기본 집안일을 고르고, 템플릿 id 로 내 집안일 id 를 찾는 함수를 준다. */

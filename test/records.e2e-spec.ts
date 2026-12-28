@@ -99,7 +99,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       expect(data.records).toHaveLength(2);
 
       const reused = await finish(idOf(32), 540, requestId);
-      expect(reused.status).toBe(409);
+      expect(reused).toMatchObject({ status: 409, code: 'REQUEST_ID_REUSED' });
     });
 
     it.each([
@@ -151,9 +151,9 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       await finish(idOf(31));
 
       const old = await user.call('delete', '/records/1');
-      expect(old.status).toBe(409);
+      expect(old).toMatchObject({ status: 409, code: 'RECORD_NOT_LATEST' });
       const undone = await user.call('delete', '/records/2');
-      expect(undone).toEqual({ status: 200, data: null });
+      expect(undone).toEqual({ status: 204, data: undefined });
       const once = await user.call('get', `/chores/${idOf(31)}`);
       expect(once.data).toMatchObject({
         lastDoneAt: '2026-12-21T00:00:00.000Z',
@@ -168,7 +168,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
         dataSource.query('SELECT next_appear_on::text FROM user_chores'),
       ).resolves.toEqual([{ next_appear_on: '2026-12-21' }]);
       const missing = await user.call('delete', '/records/1');
-      expect(missing.status).toBe(404);
+      expect(missing).toMatchObject({ status: 404, code: 'RECORD_NOT_FOUND' });
     });
 
     it('첫 처치를 되돌리면 다음 처치가 다시 첫 처치다', async () => {
@@ -431,7 +431,7 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
         'delete',
         `/records/${record.data.recordId}`,
       );
-      expect(undone.status).toBe(200);
+      expect(undone.status).toBe(204);
       const first = await user.call('get', '/bosses/current');
       expect(first.data).toEqual({ boss: null });
       const cells = await user.call('get', '/bosses/current/cells');
@@ -674,7 +674,10 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
 
       const undo = await user.call('delete', `/records/${data.records[0].id}`);
 
-      expect(undo.status).toBe(409);
+      expect(undo).toMatchObject({
+        status: 409,
+        code: 'RECORD_FROM_DEEP_CLEANING',
+      });
     });
 
     it('하는 사이에 삭제한 집안일도 기록한다', async () => {
@@ -710,6 +713,8 @@ describe('records · bosses · deep-cleanings (e2e)', () => {
       expect(responses.map(({ status }) => status)).toEqual([
         400, 400, 400, 400, 400, 400, 404, 404,
       ]);
+      expect(responses[4].code).toBe('CHORE_NOT_IN_CHECKLIST');
+      expect(responses[6].code).toBe('CHORE_NOT_FOUND');
       await expect(
         dataSource.query(
           'SELECT (SELECT count(*) FROM deep_cleanings)::int + (SELECT count(*) FROM chore_records)::int AS count',

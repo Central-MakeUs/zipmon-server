@@ -168,9 +168,8 @@ describe('Auth (e2e)', () => {
 
       expect(response.status).toBe(401);
       expect(response.body).toEqual({
-        statusCode: 401,
+        code: 'SOCIAL_LOGIN_FAILED',
         message: expect.any(String) as string,
-        data: { code: 'HTTP_401', message: expect.any(String) as string },
       });
       await expect(countOf('users')).resolves.toBe(0);
     });
@@ -182,9 +181,10 @@ describe('Auth (e2e)', () => {
     ])('%s 이면 400 이고 message 는 문자열이다', async (_name, body) => {
       const response = await post('login', body).expect(400);
 
-      expect(typeof (response.body as Envelope<unknown>).message).toBe(
-        'string',
-      );
+      expect(response.body).toEqual({
+        code: 'BAD_REQUEST',
+        message: expect.any(String) as string,
+      });
     });
   });
 
@@ -196,7 +196,8 @@ describe('Auth (e2e)', () => {
       const next = (response.body as Envelope<Tokens>).data;
 
       expect(Object.keys(next).sort()).toEqual(['accessToken', 'refreshToken']);
-      await post('refresh', { refreshToken }).expect(401);
+      const used = await post('refresh', { refreshToken }).expect(401);
+      expect(used.body).toMatchObject({ code: 'LOGIN_EXPIRED' });
       await post('refresh', { refreshToken: next.refreshToken }).expect(200);
     });
 
@@ -238,13 +239,9 @@ describe('Auth (e2e)', () => {
       const response = await post('logout', {
         refreshToken: phone.refreshToken,
         pushToken: 'phone',
-      }).expect(200);
+      }).expect(204);
 
-      expect(response.body).toEqual({
-        statusCode: 200,
-        message: 'Success',
-        data: null,
-      });
+      expect(response.text).toBe('');
       await expect(
         dataSource.query('SELECT push_token FROM user_devices'),
       ).resolves.toEqual([{ push_token: 'tablet' }]);
@@ -260,16 +257,16 @@ describe('Auth (e2e)', () => {
       await post('logout', {
         refreshToken: mine.refreshToken,
         pushToken: 'other',
-      }).expect(200);
+      }).expect(204);
 
       await expect(countOf('user_devices')).resolves.toBe(1);
     });
 
-    it('푸시 토큰이 없어도, 모르는 재발급 토큰이어도 200 이다', async () => {
+    it('푸시 토큰이 없어도, 모르는 재발급 토큰이어도 204 다', async () => {
       const { refreshToken } = await login('google', 'g-1');
 
-      await post('logout', { refreshToken }).expect(200);
-      await post('logout', { refreshToken }).expect(200);
+      await post('logout', { refreshToken }).expect(204);
+      await post('logout', { refreshToken }).expect(204);
       await expect(countOf('refresh_tokens')).resolves.toBe(0);
     });
   });
@@ -279,7 +276,8 @@ describe('Auth (e2e)', () => {
       const { refreshToken } = await login('google', 'g-1');
 
       await request(app.getHttpServer()).delete('/api/v1/users/me').expect(401);
-      await deleteMe(refreshToken).expect(401);
+      const wrong = await deleteMe(refreshToken).expect(401);
+      expect(wrong.body).toMatchObject({ code: 'LOGIN_REQUIRED' });
       await expect(countOf('users')).resolves.toBe(1);
     });
 
@@ -299,9 +297,9 @@ describe('Auth (e2e)', () => {
          SELECT 1, c.id, 'deep_cleaning', e.id, now() FROM user_chores c, deep_cleanings e`,
       );
 
-      const response = await deleteMe(accessToken).expect(200);
+      const response = await deleteMe(accessToken).expect(204);
 
-      expect((response.body as Envelope<null>).data).toBeNull();
+      expect(response.text).toBe('');
       await expect(dataSource.query('SELECT id FROM users')).resolves.toEqual([
         { id: 2 },
       ]);
@@ -316,7 +314,8 @@ describe('Auth (e2e)', () => {
       }
       expect(fetchMock).not.toHaveBeenCalled();
       await post('refresh', { refreshToken }).expect(401);
-      await deleteMe(accessToken).expect(404);
+      const gone = await deleteMe(accessToken).expect(404);
+      expect(gone.body).toMatchObject({ code: 'USER_NOT_FOUND' });
     });
 
     it('애플 계정은 인증 코드로 토큰을 폐기하고 지운다', async () => {
@@ -330,9 +329,12 @@ describe('Auth (e2e)', () => {
         ),
       );
 
-      await deleteMe(accessToken).expect(400);
+      const noCode = await deleteMe(accessToken).expect(400);
+      expect(noCode.body).toMatchObject({
+        code: 'APPLE_AUTHORIZATION_CODE_REQUIRED',
+      });
       await expect(countOf('users')).resolves.toBe(1);
-      await deleteMe(accessToken, { authorizationCode: 'code' }).expect(200);
+      await deleteMe(accessToken, { authorizationCode: 'code' }).expect(204);
 
       expect((fetchMock.mock.calls as [string][]).map(([url]) => url)).toEqual([
         'https://appleid.apple.com/auth/token',
@@ -345,7 +347,7 @@ describe('Auth (e2e)', () => {
       const { accessToken } = await login('apple', 'a-1');
       fetchMock.mockRejectedValue(new Error('network'));
 
-      await deleteMe(accessToken, { authorizationCode: 'code' }).expect(200);
+      await deleteMe(accessToken, { authorizationCode: 'code' }).expect(204);
 
       await expect(countOf('users')).resolves.toBe(0);
     });
