@@ -5,5 +5,5 @@ export class RegisterDeviceResponseDto {
   id: number;
 
   @ApiProperty()
-  pushOn: boolean;
+  isPushOn: boolean;
 }

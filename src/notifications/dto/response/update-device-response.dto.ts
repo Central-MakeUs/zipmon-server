@@ -5,5 +5,5 @@ export class UpdateDeviceResponseDto {
   id: number;
 
   @ApiProperty()
-  pushOn: boolean;
+  isPushOn: boolean;
 }

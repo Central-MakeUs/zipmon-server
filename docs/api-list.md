@@ -70,8 +70,8 @@ DELETE /users/me는 경로만 유저 아래이고 코드는 auth 모듈에 둔�
 
 | 메서드 | 경로 | 설명 | 화면 |
 | --- | --- | --- | --- |
-| PUT | /devices | 푸시 토큰을 등록하거나 갱신한다. 같은 토큰이 있으면 덮어쓰되 push_on은 그대로 둔다. 응답에 id와 push_on을 담는다 | S-6, 앱 실행, C-1 |
-| PATCH | /devices/{id} | 이 기기의 push_on을 켜고 끈다 | C-1 |
+| PUT | /devices | 푸시 토큰을 등록하거나 갱신한다. 같은 토큰이 있으면 덮어쓰되 isPushOn은 그대로 둔다. 응답에 id와 isPushOn을 담는다 | S-6, 앱 실행, C-1 |
+| PATCH | /devices/{id} | 이 기기의 isPushOn을 켜고 끈다 | C-1 |
 
 ## 4. 마스터
 

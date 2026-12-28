@@ -147,30 +147,30 @@ describe('users · notifications · sections · rewards (e2e)', () => {
       const created = await call('put', '/devices', first.token, device);
       expect(created).toMatchObject({
         status: 200,
-        data: { id: 1, pushOn: true },
+        data: { id: 1, isPushOn: true },
       });
-      await call('patch', '/devices/1', first.token, { pushOn: false });
+      await call('patch', '/devices/1', first.token, { isPushOn: false });
       const again = await call('put', '/devices', first.token, device);
-      expect(again.data).toEqual({ id: 1, pushOn: false });
+      expect(again.data).toEqual({ id: 1, isPushOn: false });
       const moved = await call('put', '/devices', second.token, device);
-      expect(moved.data).toEqual({ id: 1, pushOn: false });
+      expect(moved.data).toEqual({ id: 1, isPushOn: false });
 
       const old = await call('patch', '/devices/1', first.token, {
-        pushOn: true,
+        isPushOn: true,
       });
       expect(old).toMatchObject({ status: 404, code: 'DEVICE_NOT_FOUND' });
     });
 
-    it('pushOn 은 boolean 만 받고, id 는 정수만 받는다', async () => {
+    it('isPushOn 은 boolean 만 받고, id 는 정수만 받는다', async () => {
       const { token } = await createUser('a');
       await call('put', '/devices', token, device);
 
       const text = await call('patch', '/devices/1', token, {
-        pushOn: 'false',
+        isPushOn: 'false',
       });
       const missing = await call('patch', '/devices/1', token, {});
       const big = await call('patch', '/devices/99999999999', token, {
-        pushOn: false,
+        isPushOn: false,
       });
 
       expect([text.status, missing.status, big.status]).toEqual([
@@ -187,7 +187,7 @@ describe('users · notifications · sections · rewards (e2e)', () => {
         ...device,
         pushToken: 'token-2',
       });
-      await call('patch', '/devices/2', off.token, { pushOn: false });
+      await call('patch', '/devices/2', off.token, { isPushOn: false });
       await dataSource.query(
         'UPDATE users SET onboarded_at = now() WHERE id < 3',
       );

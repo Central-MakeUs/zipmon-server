@@ -17,7 +17,7 @@ export class UserDevicesRepository {
 
   async findPushOnByUserId(userId: number): Promise<UserDeviceModel[]> {
     return this.userDevicesRepository.find({
-      where: { userId, pushOn: true },
+      where: { userId, isPushOn: true },
     });
   }
 
@@ -26,7 +26,7 @@ export class UserDevicesRepository {
 
     const devices = await this.userDevicesRepository.find({
       select: { id: true, userId: true },
-      where: { userId: In(userIds), pushOn: true },
+      where: { userId: In(userIds), isPushOn: true },
     });
 
     return new Set(devices.map((device) => device.userId));
@@ -46,11 +46,11 @@ export class UserDevicesRepository {
   async updatePushOn(
     id: number,
     userId: number,
-    pushOn: boolean,
+    isPushOn: boolean,
   ): Promise<boolean> {
     const result = await this.userDevicesRepository.update(
       { id, userId },
-      { pushOn },
+      { isPushOn },
     );
 
     return (result.affected ?? 0) > 0;

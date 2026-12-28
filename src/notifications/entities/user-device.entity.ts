@@ -21,6 +21,6 @@ export class UserDeviceModel extends BaseModel {
   pushToken: string;
 
   /** 설정 화면의 on/off. 폰(OS)의 알림 허용 여부는 앱이 폰에 직접 물어보므로 저장하지 않는다. */
-  @Column({ type: 'boolean', default: true })
-  pushOn: boolean;
+  @Column({ name: 'push_on', type: 'boolean', default: true })
+  isPushOn: boolean;
 }

@@ -106,10 +106,10 @@ describe('reminders (e2e)', () => {
     await expect(sweepAt('2026-12-27T11:00:00Z')).resolves.toBe(0);
 
     const idOf = await user.select(31);
-    await user.call('patch', '/devices/1', { pushOn: false });
+    await user.call('patch', '/devices/1', { isPushOn: false });
     await expect(sweepAt('2026-12-27T11:00:00Z')).resolves.toBe(0);
 
-    await user.call('patch', '/devices/1', { pushOn: true });
+    await user.call('patch', '/devices/1', { isPushOn: true });
     await finish(idOf(31));
     await expect(sweepAt('2026-12-27T11:00:00Z')).resolves.toBe(0);
     expect(sent).toEqual([]);

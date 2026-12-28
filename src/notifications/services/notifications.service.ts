@@ -34,7 +34,7 @@ export class NotificationsService {
       throw new NotFoundException(NOTIFICATIONS_MESSAGE.DEVICE_NOT_FOUND);
     }
 
-    return { id: device.id, pushOn: device.pushOn };
+    return { id: device.id, isPushOn: device.isPushOn };
   }
 
   async updateDevice(
@@ -45,13 +45,13 @@ export class NotificationsService {
     const isUpdated = await this.userDevicesRepository.updatePushOn(
       id,
       userId,
-      body.pushOn,
+      body.isPushOn,
     );
     if (!isUpdated) {
       throw new NotFoundException(NOTIFICATIONS_MESSAGE.DEVICE_NOT_FOUND);
     }
 
-    return { id, pushOn: body.pushOn };
+    return { id, isPushOn: body.isPushOn };
   }
 
   /** 그 사용자의 기기가 아니면 아무것도 지우지 않는다. */

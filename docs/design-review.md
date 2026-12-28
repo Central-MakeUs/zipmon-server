@@ -92,7 +92,7 @@
 | M-2 | 기록별 다음 등장일 | `GET /records` (Q14) |
 | M-3 | "7일 만에". 세 번째 기록은 네 번째 기록이 있어야 계산된다 | `GET /chores/{id}`의 기록에 `daysSincePrevious` |
 | W-5 | 지난주의 줄인 칸, 끝낸 수, 돌본 날 | `GET /weekly-summaries/{weekStart}`에 지난주 날짜를 준다 |
-| C-1 | 알림 켜짐 여부 | `PUT /devices` 응답에 `pushOn`. 같은 토큰을 재등록해도 꺼 둔 값은 유지 |
+| C-1 | 알림 켜짐 여부 | `PUT /devices` 응답에 `isPushOn`. 같은 토큰을 재등록해도 꺼 둔 값은 유지 |
 
 ## 4. DB·동시성에서 바꾼 것
 

@@ -36,10 +36,10 @@
 응답 200
 
 ```json
-{ "id": 7, "pushOn": true }
+{ "id": 7, "isPushOn": true }
 ```
 
-- 처음 보는 토큰이면 `pushOn`은 `true`다. 있던 토큰이면 꺼 둔 값을 유지한다.
+- 처음 보는 토큰이면 `isPushOn`은 `true`다. 있던 토큰이면 꺼 둔 값을 유지한다.
 - 다른 계정으로 등록된 토큰이면 지금 계정으로 옮긴다.
 - 앱은 `id`를 기억했다가 아래 API에 쓴다.
 
@@ -49,12 +49,12 @@
 
 | 필드 | 타입 | 필수 | 설명 |
 | --- | --- | --- | --- |
-| pushOn | boolean | O | 알림을 받을지 |
+| isPushOn | boolean | O | 알림을 받을지 |
 
 응답 200
 
 ```json
-{ "id": 7, "pushOn": false }
+{ "id": 7, "isPushOn": false }
 ```
 
 | 상태 | `code` | 언제 |
