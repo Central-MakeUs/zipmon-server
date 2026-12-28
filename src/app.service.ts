@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import {
@@ -9,6 +9,8 @@ import {
 
 @Injectable()
 export class AppService {
+  private readonly logger = new Logger(AppService.name);
+
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
   /**
@@ -47,10 +49,11 @@ export class AppService {
       await Promise.race([ping, timeout]);
       return { status: 'up', responseTime: Date.now() - start };
     } catch (e) {
-      return {
-        status: 'down',
-        error: e instanceof Error ? e.message : String(e),
-      };
+      /** 로그인 없이 누구나 부르는 주소라 DB 오류 문구는 응답에 싣지 않는다. */
+      const reason = e instanceof Error ? e.message : String(e);
+      this.logger.error(`DB 상태 확인 실패: ${reason}`);
+
+      return { status: 'down' };
     } finally {
       clearTimeout(timer);
     }

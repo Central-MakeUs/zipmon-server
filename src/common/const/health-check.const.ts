@@ -1,7 +1,6 @@
 export interface HealthComponentStatus {
   status: 'up' | 'down';
   responseTime?: number;
-  error?: string;
 }
 
 export interface HealthCheckResult {
