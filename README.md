@@ -1,3 +1,5 @@
+# 🚧 이 프로젝트는 Spring으로 변환 예정입니다
+
 # zip-mon-server
 
 집안일 몬스터 API 서버. NestJS 11 + TypeORM + PostgreSQL 16.
