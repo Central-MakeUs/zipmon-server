@@ -78,8 +78,8 @@ API 31개와 알림 크론을 모두 만들었다. 요청·응답은 `docs/api/`
 - 성공 응답은 `ResponseInterceptor`가 `{ statusCode, message, data }`로 감싼다.
 - **에러 `message`는 언제나 문자열이다.** ValidationPipe 배열 메시지는 `to-message-string.ts`로 합쳐 내보낸다.
 - 전역 `ValidationPipe`: `whitelist`, `forbidNonWhitelisted`, `transform`, `enableImplicitConversion: true`.
-- Swagger 는 `/api`. 운영(`NODE_ENV=production`)에서는 띄우지 않는다.
-- CORS 는 `CORS_ORIGINS`에 적은 출처만 연다. 비어 있으면 닫혀 있다.
+- Swagger 는 `/api`. 운영(`NODE_ENV=production`)에서도 띄운다.
+- CORS 는 일단 모든 출처를 허용한다(`common/config/cors.config.ts`).
 
 ---
 

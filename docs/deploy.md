@@ -24,10 +24,9 @@ Pre-deploy Command가 실패하면 배포가 멈추고 이전 버전이 계속 �
 | --- | --- |
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}`. `Postgres`는 DB 서비스 이름이다. 외부용 `DATABASE_PUBLIC_URL`은 쓰지 않는다 |
 | `JWT_ACCESS_SECRET` | 로컬과 다른 값을 새로 만든다. 바꾸면 쓰던 액세스 토큰이 모두 무효가 된다 |
-| `CORS_ORIGINS` | 웹이 뜨는 주소. 콤마로 구분한다. 예: `https://app.example.com` |
 | `GOOGLE_CLIENT_IDS`, `APPLE_*`, `FCM_*` | `README.md`의 표와 같다 |
 
-- `PORT`는 Railway가 넣어 준다. `NODE_ENV`는 이미지에 `production`으로 들어 있고, 이때 Swagger는 뜨지 않는다.
+- `PORT`는 Railway가 넣어 준다. `NODE_ENV`는 이미지에 `production`으로 들어 있다. Swagger는 운영에서도 `/api`에 뜬다.
 - `DB_SYNCHRONIZE`는 넣지 않는다.
 
 ## 4. 배포한 뒤 확인할 것
