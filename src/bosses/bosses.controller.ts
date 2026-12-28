@@ -14,7 +14,7 @@ import { GetCurrentBossResponseDto } from './dto/response/get-current-boss-respo
 @ApiTags('Bosses API')
 @ApiBearerAuth('access-token')
 @UseGuards(AccessTokenGuard)
-@Controller('api/v1/bosses')
+@Controller('bosses')
 export class BossesController {
   constructor(private readonly bossesService: BossesService) {}
 

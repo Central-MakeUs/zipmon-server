@@ -14,7 +14,7 @@ import { AuthService } from './services/auth.service';
 @ApiTags('Users API')
 @ApiBearerAuth('access-token')
 @UseGuards(AccessTokenGuard)
-@Controller('api/v1/users')
+@Controller('users')
 export class UserAccountController {
   constructor(private readonly authService: AuthService) {}
 

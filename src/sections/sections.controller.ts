@@ -4,7 +4,7 @@ import { GetSectionsResponseDto } from './dto/response/get-sections-response.dto
 import { SectionsService } from './sections.service';
 
 @ApiTags('Sections API')
-@Controller('api/v1/sections')
+@Controller('sections')
 export class SectionsController {
   constructor(private readonly sectionsService: SectionsService) {}
 

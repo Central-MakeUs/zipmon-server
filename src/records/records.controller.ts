@@ -23,7 +23,7 @@ import { RecordsService } from './records.service';
 @ApiTags('Records API')
 @ApiBearerAuth('access-token')
 @UseGuards(AccessTokenGuard)
-@Controller('api/v1/records')
+@Controller('records')
 export class RecordsController {
   constructor(private readonly recordsService: RecordsService) {}
 

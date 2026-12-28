@@ -5,6 +5,7 @@
 > - 모듈 층 그림은 `CLAUDE.md` 2절의 것을 쓴다(spincell 의 그림은 무시한다).
 > - 유저에게 가는 문구는 **한국어만** 쓴다. `const/<도메인>-message.const.ts`에 모으되 `Record<Language, …>` 묶음은 만들지 않는다.
 > - 본문이 가리키는 전수 검사 스펙 중 zip-mon 에 있는 것은 `src/spec/app.module.entities.spec.ts` 하나다. 나머지(`forward-ref-allowlist`·`user-facing-message-bundle`·`provider-constructor-metadata`·`cron-time-zone`)는 필요해질 때 만든다.
+> - 컨트롤러 경로에 `api/v1` 접두를 붙이지 않는다 — `@Controller('chores')`.
 > - Gateway(WebSocket) 절은 zip-mon 에 해당하지 않는다. 스케줄러의 `timeZone`은 사용자마다 다르므로(`users.timezone`) 크론은 UTC 로 자주 돌리고 대상자를 시간대로 고른다.
 > - Entity 절에 더해: 테이블 이름은 `@Entity('user_chores')`로 직접 적고, 컬럼은 `SnakeNamingStrategy`가 snake_case 로 바꾼다. `@JoinColumn({ name })`·`@Check`·부분 인덱스의 `where`처럼 **문자열로 적는 컬럼명은 snake_case** 다.
 

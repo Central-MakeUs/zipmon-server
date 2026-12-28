@@ -17,7 +17,7 @@ import { NotificationsService } from './services/notifications.service';
 @ApiTags('Devices API')
 @ApiBearerAuth('access-token')
 @UseGuards(AccessTokenGuard)
-@Controller('api/v1/devices')
+@Controller('devices')
 export class DevicesController {
   constructor(private readonly notificationsService: NotificationsService) {}
 

@@ -40,7 +40,7 @@ describe('users · notifications · sections · rewards (e2e)', () => {
     body?: object,
   ) => {
     const response = await request(app.getHttpServer())
-      [method](`/api/v1${path}`)
+      [method](path)
       .set('Authorization', `Bearer ${token ?? ''}`)
       .send(body);
 
@@ -211,7 +211,7 @@ describe('users · notifications · sections · rewards (e2e)', () => {
       async (path) => {
         const first = await call('get', path);
         const second = await request(app.getHttpServer())
-          .get(`/api/v1${path}`)
+          .get(path)
           .set('If-None-Match', first.headers.etag);
 
         expect(first.status).toBe(200);

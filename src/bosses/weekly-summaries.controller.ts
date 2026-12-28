@@ -13,7 +13,7 @@ import { GetWeeklySummaryResponseDto } from './dto/response/get-weekly-summary-r
 @ApiTags('Bosses API')
 @ApiBearerAuth('access-token')
 @UseGuards(AccessTokenGuard)
-@Controller('api/v1/weekly-summaries')
+@Controller('weekly-summaries')
 export class WeeklySummariesController {
   constructor(private readonly bossesService: BossesService) {}
 

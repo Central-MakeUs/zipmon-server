@@ -4,7 +4,7 @@ import { GetChoreTemplatesResponseDto } from './dto/response/get-chore-templates
 import { ChoresService } from './services/chores.service';
 
 @ApiTags('Chores API')
-@Controller('api/v1/chore-templates')
+@Controller('chore-templates')
 export class ChoreTemplatesController {
   constructor(private readonly choresService: ChoresService) {}
 

@@ -68,7 +68,7 @@ describe('Auth (e2e)', () => {
       .sign(keys.privateKey);
 
   const post = (path: string, body: object) =>
-    request(app.getHttpServer()).post(`/api/v1/auth/${path}`).send(body);
+    request(app.getHttpServer()).post(`/auth/${path}`).send(body);
 
   const login = async (provider: 'google' | 'apple', sub: string) => {
     const idToken = await sign(provider, sub);
@@ -79,7 +79,7 @@ describe('Auth (e2e)', () => {
 
   const deleteMe = (accessToken: string, body?: object) =>
     request(app.getHttpServer())
-      .delete('/api/v1/users/me')
+      .delete('/users/me')
       .set('Authorization', `Bearer ${accessToken}`)
       .send(body);
 
@@ -275,7 +275,7 @@ describe('Auth (e2e)', () => {
     it('액세스 토큰이 없거나 틀리면 401 이다', async () => {
       const { refreshToken } = await login('google', 'g-1');
 
-      await request(app.getHttpServer()).delete('/api/v1/users/me').expect(401);
+      await request(app.getHttpServer()).delete('/users/me').expect(401);
       const wrong = await deleteMe(refreshToken).expect(401);
       expect(wrong.body).toMatchObject({ code: 'LOGIN_REQUIRED' });
       await expect(countOf('users')).resolves.toBe(1);

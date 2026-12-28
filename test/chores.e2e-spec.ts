@@ -45,7 +45,7 @@ describe('chores (e2e)', () => {
     });
 
   it('기본 집안일 42개를 로그인 없이 주고, 바뀌지 않았으면 304 다', async () => {
-    const path = '/api/v1/chore-templates';
+    const path = '/chore-templates';
     const first = await request(app.getHttpServer()).get(path).expect(200);
 
     expect(first.body.data.choreTemplates).toHaveLength(42);

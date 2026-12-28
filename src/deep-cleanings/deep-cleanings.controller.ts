@@ -14,7 +14,7 @@ import { CreateDeepCleaningResponseDto } from './dto/response/create-deep-cleani
 @ApiTags('Deep Cleanings API')
 @ApiBearerAuth('access-token')
 @UseGuards(AccessTokenGuard)
-@Controller('api/v1/deep-cleanings')
+@Controller('deep-cleanings')
 export class DeepCleaningsController {
   constructor(private readonly deepCleaningsService: DeepCleaningsService) {}
 

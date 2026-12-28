@@ -4,7 +4,7 @@ import { GetRewardItemsResponseDto } from './dto/response/get-reward-items-respo
 import { RewardsService } from './rewards.service';
 
 @ApiTags('Rewards API')
-@Controller('api/v1/reward-items')
+@Controller('reward-items')
 export class RewardItemsController {
   constructor(private readonly rewardsService: RewardsService) {}
 

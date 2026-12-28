@@ -13,7 +13,7 @@ import { RewardsService } from './rewards.service';
 @ApiTags('Rewards API')
 @ApiBearerAuth('access-token')
 @UseGuards(AccessTokenGuard)
-@Controller('api/v1/rewards')
+@Controller('rewards')
 export class RewardsController {
   constructor(private readonly rewardsService: RewardsService) {}
 

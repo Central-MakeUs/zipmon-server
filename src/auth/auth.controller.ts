@@ -9,7 +9,7 @@ import { ReissueTokenResponseDto } from './dto/response/reissue-token-response.d
 import { AuthService } from './services/auth.service';
 
 @ApiTags('Auth API')
-@Controller('api/v1/auth')
+@Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 

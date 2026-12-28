@@ -40,7 +40,7 @@ import { TodayChoresService } from './services/today-chores.service';
 @ApiTags('Chores API')
 @ApiBearerAuth('access-token')
 @UseGuards(AccessTokenGuard)
-@Controller('api/v1/chores')
+@Controller('chores')
 export class ChoresController {
   constructor(
     private readonly choresService: ChoresService,

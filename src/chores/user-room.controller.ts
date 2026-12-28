@@ -14,7 +14,7 @@ import { ChoresService } from './services/chores.service';
 @ApiTags('Users API')
 @ApiBearerAuth('access-token')
 @UseGuards(AccessTokenGuard)
-@Controller('api/v1/users')
+@Controller('users')
 export class UserRoomController {
   constructor(private readonly choresService: ChoresService) {}
 

@@ -63,7 +63,7 @@ export class E2eUser {
       .get(AuthTokenService)
       .issueAccessToken(this.id);
     const response = await request(this.app.getHttpServer())
-      [method](`/api/v1${path}`)
+      [method](path)
       .set('Authorization', `Bearer ${token}`)
       .send(body);
 

@@ -74,7 +74,7 @@ API 31개와 알림 크론을 모두 만들었다. 요청·응답은 `docs/api/`
 
 - 설계 기준은 `docs/db-spec.md`와 `docs/api-list.md`다. Figma 화면설계서는 UI 만 참고하고, 그 안의 기획 설명만으로 규칙을 만들지 않는다.
 - 인증은 `Authorization: Bearer` 헤더다. 쿠키를 쓰지 않는다.
-- 앱 REST 는 `/api/v1/*` — `@Controller('api/v1/chores')`. `health`만 맨경로다.
+- 경로 앞에 `/api`나 버전을 붙이지 않는다 — `@Controller('chores')`. 화면이 웹이라 옛 버전 앱을 따로 받칠 일이 없다.
 - 성공 응답은 `ResponseInterceptor`가 `{ statusCode, message, data }`로 감싼다. 돌려줄 것이 없는 핸들러(`Promise<void>`)는 `@HttpCode(204)`를 붙이고 본문을 보내지 않는다.
 - 실패 응답은 `HttpExceptionFilter`가 봉투 없이 `{ code, message }`로 만든다. 이유별 `code`는 도메인의 `*_MESSAGE`에 문구와 함께 두고(`{ code, message }`, 키와 `code`는 같은 이름) 그대로 던진다. 형식 오류처럼 정한 `code`가 없으면 상태 이름(`BAD_REQUEST`)이 나간다. **`code`는 앱 계약이라 바꾸기 전에 FE에 알린다.**
 - **에러 `message`는 언제나 문자열이다.** ValidationPipe 배열 메시지는 `to-message-string.ts`로 합쳐 내보낸다.
