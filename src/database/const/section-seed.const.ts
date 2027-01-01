@@ -16,7 +16,10 @@ export const SECTION_SEEDS: Omit<SectionModel, 'monsterType'>[] = [
   { code: 'bath', monsterTypeCode: 'bubble', name: '화장실', sort: 3 },
 ];
 
-/** 디자인 배정과 색은 시트의 제안 값이다. 섹션마다 디자인 2종(a·b)과 3색을 구역 순서대로 반복한다. */
+/**
+ * 구역 14곳과 섹션마다 '기타' 1곳. 기타는 직접 추가한 집안일이 어느 구역에도 안 맞을 때 쓰고, 기본 집안일과 가구가 없다.
+ * 디자인은 섹션마다 2종(a·b)이고 기타(etc)는 모든 섹션이 1종을 색만 바꿔 쓴다. 디자인 배정과 색은 제안 값이다.
+ */
 export const ZONE_SEEDS: Omit<ZoneModel, 'section'>[] = [
   {
     code: 'living_desk',
@@ -27,43 +30,43 @@ export const ZONE_SEEDS: Omit<ZoneModel, 'section'>[] = [
     sort: 1,
   },
   {
-    code: 'living_floor',
-    sectionCode: 'living',
-    name: '바닥·소파',
-    monsterDesign: 'b',
-    monsterColor: 'yellow',
-    sort: 2,
-  },
-  {
     code: 'living_bed',
     sectionCode: 'living',
-    name: '침대·세탁',
+    name: '침대',
     monsterDesign: 'a',
     monsterColor: 'skyblue',
-    sort: 3,
+    sort: 2,
   },
   {
     code: 'living_closet',
     sectionCode: 'living',
-    name: '옷장·화장대',
+    name: '옷장·거울',
     monsterDesign: 'b',
     monsterColor: 'taupe',
-    sort: 4,
+    sort: 3,
   },
   {
     code: 'living_trash',
     sectionCode: 'living',
-    name: '쓰레기·현관',
+    name: '쓰레기통',
     monsterDesign: 'a',
+    monsterColor: 'yellow',
+    sort: 4,
+  },
+  {
+    code: 'living_floor',
+    sectionCode: 'living',
+    name: '바닥·현관',
+    monsterDesign: 'b',
     monsterColor: 'yellow',
     sort: 5,
   },
   {
-    code: 'living_window',
+    code: 'living_etc',
     sectionCode: 'living',
-    name: '창가',
-    monsterDesign: 'b',
-    monsterColor: 'skyblue',
+    name: '기타',
+    monsterDesign: 'etc',
+    monsterColor: 'yellow',
     sort: 6,
   },
   {
@@ -83,28 +86,36 @@ export const ZONE_SEEDS: Omit<ZoneModel, 'section'>[] = [
     sort: 2,
   },
   {
-    code: 'kitchen_trash',
-    sectionCode: 'kitchen',
-    name: '쓰레기',
-    monsterDesign: 'a',
-    monsterColor: 'lime',
-    sort: 3,
-  },
-  {
     code: 'kitchen_stove',
     sectionCode: 'kitchen',
-    name: '레인지',
+    name: '조리대',
     monsterDesign: 'b',
     monsterColor: 'orange',
-    sort: 4,
+    sort: 3,
   },
   {
     code: 'kitchen_table',
     sectionCode: 'kitchen',
-    name: '식탁·바닥',
+    name: '바닥·식탁',
     monsterDesign: 'a',
     monsterColor: 'cream',
+    sort: 4,
+  },
+  {
+    code: 'kitchen_laundry',
+    sectionCode: 'kitchen',
+    name: '세탁기',
+    monsterDesign: 'a',
+    monsterColor: 'lime',
     sort: 5,
+  },
+  {
+    code: 'kitchen_etc',
+    sectionCode: 'kitchen',
+    name: '기타',
+    monsterDesign: 'etc',
+    monsterColor: 'orange',
+    sort: 6,
   },
   {
     code: 'bath_toilet',
@@ -133,16 +144,24 @@ export const ZONE_SEEDS: Omit<ZoneModel, 'section'>[] = [
   {
     code: 'bath_floor',
     sectionCode: 'bath',
-    name: '바닥',
+    name: '바닥·매트',
     monsterDesign: 'b',
     monsterColor: 'aqua',
     sort: 4,
+  },
+  {
+    code: 'bath_etc',
+    sectionCode: 'bath',
+    name: '기타',
+    monsterDesign: 'etc',
+    monsterColor: 'aqua',
+    sort: 5,
   },
 ];
 
 /**
  * 가스레인지와 전자레인지는 집안일 하나를 같이 써서 한 행이다. 집안일이 없는 장식(TV장·의자·수건걸이)은 넣지 않는다.
- * 화분은 `standOrder` 가 null 이다 — 창가 몬스터는 항상 창문 앞에 선다.
+ * 화분은 `standOrder` 가 null 이다 — 몬스터가 화분 앞에는 서지 않는다.
  */
 export const FURNITURE_SEEDS: Omit<FurnitureModel, 'zone'>[] = [
   { code: 'desk', zoneCode: 'living_desk', name: '책상', standOrder: 1 },
@@ -154,9 +173,13 @@ export const FURNITURE_SEEDS: Omit<FurnitureModel, 'zone'>[] = [
     standOrder: 3,
   },
   { code: 'rug', zoneCode: 'living_floor', name: '러그', standOrder: 1 },
-  { code: 'sofa', zoneCode: 'living_floor', name: '소파', standOrder: 2 },
   { code: 'bed', zoneCode: 'living_bed', name: '침대', standOrder: 1 },
-  { code: 'washer', zoneCode: 'living_bed', name: '세탁기', standOrder: 2 },
+  {
+    code: 'washer',
+    zoneCode: 'kitchen_laundry',
+    name: '세탁기',
+    standOrder: 1,
+  },
   { code: 'closet', zoneCode: 'living_closet', name: '옷장', standOrder: 1 },
   { code: 'vanity', zoneCode: 'living_closet', name: '화장대', standOrder: 2 },
   {
@@ -179,11 +202,11 @@ export const FURNITURE_SEEDS: Omit<FurnitureModel, 'zone'>[] = [
   },
   {
     code: 'shoe_rack',
-    zoneCode: 'living_trash',
+    zoneCode: 'living_floor',
     name: '신발장',
-    standOrder: 3,
+    standOrder: 2,
   },
-  { code: 'plant', zoneCode: 'living_window', name: '화분', standOrder: null },
+  { code: 'plant', zoneCode: 'living_desk', name: '화분', standOrder: null },
   { code: 'sink', zoneCode: 'kitchen_sink', name: '싱크대', standOrder: 1 },
   { code: 'fridge', zoneCode: 'kitchen_fridge', name: '냉장고', standOrder: 1 },
   {
@@ -194,9 +217,9 @@ export const FURNITURE_SEEDS: Omit<FurnitureModel, 'zone'>[] = [
   },
   {
     code: 'food_waste_bin',
-    zoneCode: 'kitchen_trash',
+    zoneCode: 'kitchen_sink',
     name: '음식물쓰레기통',
-    standOrder: 1,
+    standOrder: 2,
   },
   {
     code: 'stove',

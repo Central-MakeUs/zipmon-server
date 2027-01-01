@@ -17,9 +17,9 @@ describe('마스터 시드', () => {
   it('개수가 명세와 같다', () => {
     expect(MONSTER_TYPE_SEEDS).toHaveLength(3);
     expect(SECTION_SEEDS).toHaveLength(3);
-    expect(ZONE_SEEDS).toHaveLength(15);
-    expect(FURNITURE_SEEDS).toHaveLength(26);
-    expect(CHORE_TEMPLATE_SEEDS).toHaveLength(42);
+    expect(ZONE_SEEDS).toHaveLength(17);
+    expect(FURNITURE_SEEDS).toHaveLength(25);
+    expect(CHORE_TEMPLATE_SEEDS).toHaveLength(40);
     expect(REWARD_ITEM_SEEDS).toHaveLength(5);
   });
 
@@ -37,18 +37,18 @@ describe('마스터 시드', () => {
         (chore) => sectionOf(chore.zoneCode) === sectionCode,
       ).length;
 
-    expect(['living', 'kitchen', 'bath'].map(countOf)).toEqual([20, 12, 10]);
+    expect(['living', 'kitchen', 'bath'].map(countOf)).toEqual([16, 14, 10]);
     expect(
       CHORE_TEMPLATE_SEEDS.reduce((sum, chore) => sum + chore.baseMinutes, 0),
-    ).toBe(458);
+    ).toBe(448);
   });
 
-  it('템플릿 id 는 뺀 6·18번을 빼고 1~44 가 한 번씩이다 — user_chores 가 가리키므로 바뀌면 안 된다', () => {
+  it('템플릿 id 는 뺀 6·16·18·28번을 빼고 1~44 가 한 번씩이다 — user_chores 가 가리키므로 바뀌면 안 된다', () => {
     const ids = CHORE_TEMPLATE_SEEDS.map((chore) => chore.id);
 
     expect([...ids].sort((a, b) => a - b)).toEqual(
       Array.from({ length: 44 }, (_, index) => index + 1).filter(
-        (id) => id !== 6 && id !== 18,
+        (id) => ![6, 16, 18, 28].includes(id),
       ),
     );
   });

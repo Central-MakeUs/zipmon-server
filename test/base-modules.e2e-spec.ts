@@ -219,7 +219,7 @@ describe('users · notifications · sections · rewards (e2e)', () => {
       },
     );
 
-    it('섹션 3개, 구역 15개, 가구 26개를 순서대로 준다', async () => {
+    it('섹션 3개, 구역 17개, 가구 25개를 순서대로 준다', async () => {
       const { data } = await call('get', '/sections');
       const { sections } = data as {
         sections: {
@@ -236,7 +236,7 @@ describe('users · notifications · sections · rewards (e2e)', () => {
       ]);
       for (const section of sections) {
         const designs = section.zones.map((zone) => zone.monsterDesign);
-        expect([...new Set(designs)]).toEqual(['a', 'b']);
+        expect([...new Set(designs)]).toEqual(['a', 'b', 'etc']);
       }
       /** 앱은 받은 순서대로 그리므로 구역도 시드의 순서와 같아야 한다. */
       expect(zones.map((zone) => zone.code)).toEqual(
@@ -246,8 +246,8 @@ describe('users · notifications · sections · rewards (e2e)', () => {
             .map((zone) => zone.code),
         ),
       );
-      expect(zones).toHaveLength(15);
-      expect(zones.flatMap((zone) => zone.furniture)).toHaveLength(26);
+      expect(zones).toHaveLength(17);
+      expect(zones.flatMap((zone) => zone.furniture)).toHaveLength(25);
     });
   });
 

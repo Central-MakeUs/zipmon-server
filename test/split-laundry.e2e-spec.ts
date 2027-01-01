@@ -23,7 +23,7 @@ describe('빨래 나누기 마이그레이션 (e2e)', () => {
     await migration.down(runner);
     /** 나누기 전 시드의 순서로 되돌린다. 4번과 새로 넣는 44번의 순서가 잠시 겹친다. */
     await run(
-      `UPDATE chore_templates SET sort = CASE id WHEN 4 THEN 3 WHEN 42 THEN 4 ELSE 5 END WHERE id IN (4, 42, 43)`,
+      `UPDATE chore_templates SET sort = CASE id WHEN 4 THEN 1 ELSE 2 END WHERE id IN (4, 43)`,
     );
     await run(
       `INSERT INTO users (auth_provider, provider_uid) VALUES ('google', 'a'), ('google', 'b'), ('google', 'c')`,
@@ -41,19 +41,16 @@ describe('빨래 나누기 마이그레이션 (e2e)', () => {
 
     await expect(
       run(
-        `SELECT id, name, sort FROM chore_templates WHERE zone_code = 'living_bed' ORDER BY sort`,
+        `SELECT id, name, sort FROM chore_templates WHERE zone_code = 'kitchen_laundry' ORDER BY sort`,
       ),
     ).resolves.toEqual([
-      { id: 14, name: '침대 정리', sort: 1 },
-      { id: 7, name: '이불 빨래', sort: 2 },
-      { id: 44, name: '빨래 돌리기', sort: 3 },
-      { id: 4, name: '빨래 널기', sort: 4 },
-      { id: 42, name: '침대 시트 빨래', sort: 5 },
-      { id: 43, name: '빨래 개기', sort: 6 },
+      { id: 44, name: '빨래 돌리기', sort: 1 },
+      { id: 4, name: '빨래 널기', sort: 2 },
+      { id: 43, name: '빨래 개기', sort: 3 },
     ]);
     await expect(
       run('SELECT count(*)::int AS count FROM chore_templates'),
-    ).resolves.toEqual([{ count: 42 }]);
+    ).resolves.toEqual([{ count: 40 }]);
     await expect(
       run(
         `SELECT user_id, template_id, name, cycle_days, base_minutes, next_appear_on::text, last_done_at IS NOT NULL AS done

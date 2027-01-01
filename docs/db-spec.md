@@ -13,9 +13,9 @@
 | A. 계정 | refresh_tokens | 로그인을 유지하는 재발급 토큰 |
 | B. 마스터 | sections | 섹션(거실, 부엌, 화장실)과 섹션의 몬스터 종류 |
 | B. 마스터 | monster_types | 섹션의 몬스터 종류와 이름 |
-| B. 마스터 | zones | 섹션 안의 구역 15개, 구역의 몬스터 디자인과 색 |
+| B. 마스터 | zones | 섹션 안의 구역 17개(기타 3개 포함), 구역의 몬스터 디자인과 색 |
 | B. 마스터 | furniture | 집안일과 연결된 가구, 몬스터가 설 순서 |
-| B. 마스터 | chore_templates | 기본 집안일 42개, 기본 주기, 기본 시간, 단계 |
+| B. 마스터 | chore_templates | 기본 집안일 40개, 기본 주기, 기본 시간, 단계 |
 | C. 내 방과 집안일 | user_sections | 사용자가 가진 섹션 |
 | C. 내 방과 집안일 | user_chores | 사용자의 집안일, 주기, 다음 등장일 |
 | C. 내 방과 집안일 | chore_records | 처치 기록 |
@@ -106,7 +106,7 @@
 
 ### monster_types
 
-섹션 몬스터의 룩업 테이블이다. 디자인은 모두 10개다: 섹션 대표 3, 구역 몬스터 6(섹션마다 a·b), 보스 1. 대표는 섹션마다 하나라 섹션으로 알 수 있고, 구역 몬스터의 a·b는 zones.monster_design에 있다.
+섹션 몬스터의 룩업 테이블이다. 디자인은 모두 11개다: 섹션 대표 3, 구역 몬스터 6(섹션마다 a·b), 기타 구역 1(etc), 보스 1. 대표는 섹션마다 하나라 섹션으로 알 수 있고, 구역 몬스터의 a·b·etc는 zones.monster_design에 있다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
@@ -115,36 +115,38 @@
 
 ### zones
 
-섹션 안의 구역이다. 총 15개(거실 6, 부엌 5, 화장실 4)다. 몬스터는 구역마다 한 마리이고, 집안일은 구역 하나에만 속한다. 커스텀 집안일도 섹션을 고른 뒤 구역을 직접 골라 추가한다.
+섹션 안의 구역이다. 14개(거실 5, 부엌 5, 화장실 4)와 섹션마다 기타 1개로 총 17개다. 기타는 직접 추가한 집안일이 어느 구역에도 안 맞을 때 쓰고, 기본 집안일과 가구가 없다. 몬스터는 구역마다 한 마리이고, 집안일은 구역 하나에만 속한다. 커스텀 집안일도 섹션을 고른 뒤 구역을 직접 골라 추가한다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
 | code | VARCHAR(20) | PK | living_desk / kitchen_sink / bath_toilet 등 |
 | section_code | VARCHAR(20) | NOT NULL, FK sections | 이 구역이 있는 섹션 |
 | name | VARCHAR(20) | NOT NULL | 화면에 보이는 이름. 집안일 추가에서 구역을 고를 때 쓴다 |
-| monster_design | VARCHAR(10) | NOT NULL | 이 구역 몬스터의 디자인. a / b |
-| monster_color | VARCHAR(20) | NOT NULL | 이 구역 몬스터의 색. 섹션당 3색을 구역 순서대로 반복한다 |
+| monster_design | VARCHAR(10) | NOT NULL | 이 구역 몬스터의 디자인. a / b / etc |
+| monster_color | VARCHAR(20) | NOT NULL | 이 구역 몬스터의 색. 같은 디자인을 색으로 구분한다 |
 | sort | SMALLINT | NOT NULL | 섹션 안에서 구역을 보여 주는 순서. 하루 5마리 상한에서 동점일 때도 이 순서를 쓴다 |
 
-들어가는 값은 아래 15행이다. 디자인 배정과 색은 시트의 제안 값이다.
+들어가는 값은 아래 17행이다. 디자인 배정과 색은 제안 값이다.
 
 | code | section_code | name | monster_design | monster_color | sort |
 | --- | --- | --- | --- | --- | --- |
 | living_desk | living | 책상·책장 | a | taupe (회갈색) | 1 |
-| living_floor | living | 바닥·소파 | b | yellow (노랑) | 2 |
-| living_bed | living | 침대·세탁 | a | skyblue (하늘색) | 3 |
-| living_closet | living | 옷장·화장대 | b | taupe (회갈색) | 4 |
-| living_trash | living | 쓰레기·현관 | a | yellow (노랑) | 5 |
-| living_window | living | 창가 | b | skyblue (하늘색) | 6 |
+| living_bed | living | 침대 | a | skyblue (하늘색) | 2 |
+| living_closet | living | 옷장·거울 | b | taupe (회갈색) | 3 |
+| living_trash | living | 쓰레기통 | a | yellow (노랑) | 4 |
+| living_floor | living | 바닥·현관 | b | yellow (노랑) | 5 |
+| living_etc | living | 기타 | etc | yellow (노랑) | 6 |
 | kitchen_sink | kitchen | 싱크대 | a | orange (주황) | 1 |
 | kitchen_fridge | kitchen | 냉장고·수납 | b | cream (크림) | 2 |
-| kitchen_trash | kitchen | 쓰레기 | a | lime (연두) | 3 |
-| kitchen_stove | kitchen | 레인지 | b | orange (주황) | 4 |
-| kitchen_table | kitchen | 식탁·바닥 | a | cream (크림) | 5 |
+| kitchen_stove | kitchen | 조리대 | b | orange (주황) | 3 |
+| kitchen_table | kitchen | 바닥·식탁 | a | cream (크림) | 4 |
+| kitchen_laundry | kitchen | 세탁기 | a | lime (연두) | 5 |
+| kitchen_etc | kitchen | 기타 | etc | orange (주황) | 6 |
 | bath_toilet | bath | 변기 | a | aqua (하늘 파랑) | 1 |
 | bath_basin | bath | 세면대 | b | mint (민트) | 2 |
 | bath_shower | bath | 샤워실 | a | purple (보라) | 3 |
-| bath_floor | bath | 바닥 | b | aqua (하늘 파랑) | 4 |
+| bath_floor | bath | 바닥·매트 | b | aqua (하늘 파랑) | 4 |
+| bath_etc | bath | 기타 | etc | aqua (하늘 파랑) | 5 |
 
 ### furniture
 
@@ -163,17 +165,17 @@
 
 | 구역 | stand_order 순서 | 참고 |
 | --- | --- | --- |
-| living_desk | 책상 → 책장 → 선반·작은 테이블 |  |
-| living_floor | 러그 → 소파 |  |
-| living_bed | 침대 → 세탁기 |  |
+| living_desk | 책상 → 책장 → 선반·작은 테이블 | 화분은 NULL. 창문·화분 일만 고르면 기본 자리 |
+| living_bed | 침대 |  |
 | living_closet | 옷장 → 화장대 → 전신거울 |  |
-| living_trash | 일반 쓰레기통 → 분리수거함 → 신발장 |  |
-| living_window | 없음 (화분은 NULL) | 항상 창문 앞. 창문은 방 구조라 기본 자리로 본다 |
-| kitchen_sink | 싱크대 |  |
+| living_trash | 일반 쓰레기통 → 분리수거함 |  |
+| living_floor | 러그 → 신발장 |  |
+| kitchen_sink | 싱크대 → 음식물쓰레기통 |  |
 | kitchen_fridge | 냉장고 → 수납장 |  |
-| kitchen_trash | 음식물쓰레기통 |  |
 | kitchen_stove | 가스레인지·전자레인지 → 레인지 후드 | 에어프라이어 청소만 고르면 기본 자리 |
 | kitchen_table | 식탁 | 주방 바닥 청소만 고르면 기본 자리 |
+| kitchen_laundry | 세탁기 |  |
+| 기타 3곳 | 없음 | 항상 기본 자리 |
 | bath_toilet | 변기 | 쓰레기통 비우기만 고르면 기본 자리 |
 | bath_basin | 세면대 → 세면대 거울 |  |
 | bath_shower | 샤워부스 | 수전 물때만 고르면 기본 자리 |
@@ -181,7 +183,7 @@
 
 ### chore_templates
 
-앱이 주는 기본 집안일 42개다(거실 20, 부엌 12, 화장실 10). 집안일마다 기본 주기와 기본 시간을 가진다. 온보딩(O-4)에서는 아무것도 체크돼 있지 않고, 사용자가 고르면 user_chores로 복사된다.
+앱이 주는 기본 집안일 40개다(거실 16, 부엌 14, 화장실 10). 집안일마다 기본 주기와 기본 시간을 가진다. 온보딩(O-4)에서는 아무것도 체크돼 있지 않고, 사용자가 고르면 user_chores로 복사된다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
@@ -518,11 +520,11 @@ daily의 문구에는 몬스터 하나와 그 집안일 이름을 넣는다. 첫
 | B | zones | spots에서 이름 변경. spot_code → zone_code | 기획의 "구역(zone)"과 이름을 맞춘다 |
 | B | sections | monster_type_code 추가. 행은 거실·부엌·화장실 3개 | 몬스터 종류를 섹션이 정한다 |
 | B | monster_types | 값 교체 (slime / dust / mushroom → cushion / pot / bubble) | 옛 3종 폐기 |
-| B | zones | monster_type_code 삭제, monster_color·sort 추가. 6행 → 15행 | 섹션 안을 구역으로 나누고 구역마다 몬스터 1마리 |
+| B | zones | monster_type_code 삭제, monster_color·sort 추가. 6행 → 17행 | 섹션 안을 구역으로 나누고 구역마다 몬스터 1마리 |
 | B | furniture | pos_x, pos_y 삭제, stand_order 추가 | 가구는 전부 고정이고 옮기지 않는다. 몬스터가 설 가구의 순서가 필요하다 |
 | B | chore_templates | steps를 JSON → TEXT[] | DB가 PostgreSQL이라 배열 타입을 쓴다 |
 | B | chore_templates | questions 삭제. 물어보기 질문 설명도 삭제 | 몬스터에게 물어보기(H-5)는 2차로 옮겼다 |
-| B | chore_templates | cycle_days에 1~90 제약. 16개 → 42개. follows_template_id 추가 | 주기 범위 확정, 기본 집안일 교체 |
+| B | chore_templates | cycle_days에 1~90 제약. 16개 → 40개. follows_template_id 추가 | 주기 범위 확정, 기본 집안일 교체 |
 | C | user_sections | user_rooms에서 이름 변경. room_code → section_code. 계정을 만들 때 3행을 넣는다 | 1차는 섹션 3개 고정이지만 나중에 늘릴 수 있게 남긴다 |
 | C | user_chores | spot_code → zone_code | 기획의 "구역(zone)"과 이름을 맞춘다 |
 | C | user_furniture | 삭제 (가구 배치 버전 2 설명도 삭제) | 가구 옮기기를 1차에서 뺐다 |

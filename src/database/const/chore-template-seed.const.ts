@@ -1,10 +1,10 @@
 import { ChoreTemplateModel } from 'src/chores/entities/chore-template.entity';
 
 /**
- * 기본 집안일 42개. 주기와 시간은 구글 시트(집구조-에셋-몬스터) '집안일 목록', 단계 문구는 '첫 동작'의 값이다.
+ * 기본 집안일 40개. 주기와 시간은 구글 시트(집구조-에셋-몬스터) '집안일 목록', 단계 문구는 '첫 동작'의 값이다.
  *
  * - `id` 는 시트 번호(C-01 → 1)다. `user_chores.template_id` 가 가리키므로 **바꾸거나 다른 집안일에 다시 쓰지 않는다.**
- *   6번과 18번은 뺀 집안일의 번호라 비어 있다.
+ *   6·16·18·28번은 뺀 집안일의 번호라 비어 있다.
  * - `sort` 는 구역 안에서의 순서이고 시트 '몬스터 담당 집안일'의 순서를 따른다.
  * - `furnitureCode` 의 구역이 `zoneCode` 와 다른 행이 있다(35·36·38번). 시트가 그렇게 정했다.
  */
@@ -63,14 +63,14 @@ export const CHORE_TEMPLATE_SEEDS: Pick<
   },
   {
     id: 4,
-    zoneCode: 'living_bed',
+    zoneCode: 'kitchen_laundry',
     furnitureCode: 'washer',
     name: '빨래 널기',
     cycleDays: 5,
     followsTemplateId: null,
     baseMinutes: 10,
     steps: ['세탁기에서 빨래 꺼내기', '한 장씩 털기', '건조대에 널기'],
-    sort: 4,
+    sort: 2,
   },
   {
     id: 5,
@@ -159,14 +159,14 @@ export const CHORE_TEMPLATE_SEEDS: Pick<
   },
   {
     id: 13,
-    zoneCode: 'living_window',
+    zoneCode: 'living_desk',
     furnitureCode: null,
     name: '창문·창틀 닦기',
     cycleDays: 30,
     followsTemplateId: null,
     baseMinutes: 15,
     steps: ['창문 열기', '창틀 먼지 털고 닦기', '유리 닦기'],
-    sort: 2,
+    sort: 4,
   },
   {
     id: 14,
@@ -181,7 +181,7 @@ export const CHORE_TEMPLATE_SEEDS: Pick<
   },
   {
     id: 15,
-    zoneCode: 'living_trash',
+    zoneCode: 'living_floor',
     furnitureCode: 'shoe_rack',
     name: '현관 신발 정리',
     cycleDays: 7,
@@ -192,22 +192,11 @@ export const CHORE_TEMPLATE_SEEDS: Pick<
       '남은 신발 짝 맞춰 놓기',
       '현관 바닥 쓸기',
     ],
-    sort: 4,
-  },
-  {
-    id: 16,
-    zoneCode: 'living_floor',
-    furnitureCode: 'sofa',
-    name: '소파·쿠션 정리',
-    cycleDays: 7,
-    followsTemplateId: null,
-    baseMinutes: 5,
-    steps: ['소파 위 물건 치우기', '쿠션 털어 제자리에 놓기', '틈새 먼지 털기'],
     sort: 2,
   },
   {
     id: 17,
-    zoneCode: 'living_window',
+    zoneCode: 'living_desk',
     furnitureCode: 'plant',
     name: '화분 물주기',
     cycleDays: 3,
@@ -218,7 +207,7 @@ export const CHORE_TEMPLATE_SEEDS: Pick<
       '화분 흙 마른지 보고 물 주기',
       '받침에 고인 물 버리기',
     ],
-    sort: 1,
+    sort: 5,
   },
   {
     id: 19,
@@ -237,14 +226,14 @@ export const CHORE_TEMPLATE_SEEDS: Pick<
   },
   {
     id: 20,
-    zoneCode: 'kitchen_trash',
+    zoneCode: 'kitchen_sink',
     furnitureCode: 'food_waste_bin',
     name: '음식물쓰레기',
     cycleDays: 3,
     followsTemplateId: null,
     baseMinutes: 5,
     steps: ['음식물 쓰레기 봉투 묶기', '내놓는 곳에 버리기', '통 헹구기'],
-    sort: 1,
+    sort: 3,
   },
   {
     id: 21,
@@ -342,21 +331,6 @@ export const CHORE_TEMPLATE_SEEDS: Pick<
       '물걸레로 닦기',
     ],
     sort: 2,
-  },
-  {
-    id: 28,
-    zoneCode: 'kitchen_sink',
-    furnitureCode: 'sink',
-    name: '수세미·행주 교체',
-    cycleDays: 14,
-    followsTemplateId: null,
-    baseMinutes: 5,
-    steps: [
-      '새 수세미와 행주 꺼내기',
-      '쓰던 수세미 버리기',
-      '쓰던 행주는 빨래통에 넣기',
-    ],
-    sort: 3,
   },
   {
     id: 29,
@@ -542,11 +516,11 @@ export const CHORE_TEMPLATE_SEEDS: Pick<
     followsTemplateId: null,
     baseMinutes: 15,
     steps: ['침대 시트 벗기기', '세탁기에 넣고 돌리기', '꺼내서 널기'],
-    sort: 5,
+    sort: 3,
   },
   {
     id: 43,
-    zoneCode: 'living_bed',
+    zoneCode: 'kitchen_laundry',
     furnitureCode: 'washer',
     name: '빨래 개기',
     cycleDays: null,
@@ -557,17 +531,17 @@ export const CHORE_TEMPLATE_SEEDS: Pick<
       '종류별로 개기',
       '서랍과 옷장에 넣기',
     ],
-    sort: 6,
+    sort: 3,
   },
   {
     id: 44,
-    zoneCode: 'living_bed',
+    zoneCode: 'kitchen_laundry',
     furnitureCode: 'washer',
     name: '빨래 돌리기',
     cycleDays: 5,
     followsTemplateId: null,
     baseMinutes: 5,
     steps: ['빨랫감 세탁기에 넣기', '세제 넣기', '시작 버튼 누르기'],
-    sort: 3,
+    sort: 1,
   },
 ];

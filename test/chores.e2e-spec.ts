@@ -44,11 +44,11 @@ describe('chores (e2e)', () => {
       source: 'already_done',
     });
 
-  it('기본 집안일 42개를 로그인 없이 주고, 바뀌지 않았으면 304 다', async () => {
+  it('기본 집안일 40개를 로그인 없이 주고, 바뀌지 않았으면 304 다', async () => {
     const path = '/chore-templates';
     const first = await request(app.getHttpServer()).get(path).expect(200);
 
-    expect(first.body.data.choreTemplates).toHaveLength(42);
+    expect(first.body.data.choreTemplates).toHaveLength(40);
     await request(app.getHttpServer())
       .get(path)
       .set('If-None-Match', first.headers.etag)
@@ -112,7 +112,7 @@ describe('chores (e2e)', () => {
     });
 
     it('하루 5구역까지만 깨우고, 끝내도 여섯 번째가 깨어나지 않는다', async () => {
-      const idOf = await user.select(2, 1, 4, 8, 5, 13, 31, 19, 14);
+      const idOf = await user.select(2, 1, 4, 8, 5, 24, 31, 19, 14);
       const first = await getToday();
       /** 예상 시간이 짧은 구역부터 다섯. 매일 하는 침대 정리·설거지는 세지 않는다. */
       expect(namesOf(first).sort()).toEqual(
@@ -137,13 +137,12 @@ describe('chores (e2e)', () => {
       const nextDay = namesOf(await getToday());
       expect(nextDay).toEqual(
         expect.arrayContaining([
-          '빨래 돌리기',
-          '빨래 널기',
+          '전자레인지·가스레인지',
           '변기 청소',
           '바닥 청소',
         ]),
       );
-      expect(nextDay).not.toContain('창문·창틀 닦기');
+      expect(nextDay).not.toContain('빨래 돌리기');
     });
 
     it('밀린 날을 세고, 3일부터 커진다', async () => {
@@ -295,7 +294,7 @@ describe('chores (e2e)', () => {
       await user.call('patch', `/chores/${idOf(31)}`, { name: '내 변기' });
       await user.call('post', '/chores', {
         name: '어항 물 갈기',
-        zoneCode: 'living_window',
+        zoneCode: 'living_etc',
         cycleDays: 14,
       });
 
@@ -346,7 +345,7 @@ describe('chores (e2e)', () => {
     it('직접 추가하면 추가한 날 + 주기에 깨어난다', async () => {
       const created = await user.call('post', '/chores', {
         name: ' 어항 물 갈기 ',
-        zoneCode: 'living_window',
+        zoneCode: 'living_etc',
         cycleDays: 14,
         steps: ['물 절반 빼기', '새 물 채우기'],
       });
@@ -357,7 +356,7 @@ describe('chores (e2e)', () => {
           id: 1,
           templateId: null,
           name: '어항 물 갈기',
-          zoneCode: 'living_window',
+          zoneCode: 'living_etc',
           status: 'asleep',
           overdueDays: 0,
           cycleDays: 14,
@@ -765,7 +764,7 @@ describe('chores (e2e)', () => {
     it('한 번도 안 한 것을 미리 깨우면 new 고, 안 하고 하루가 지나면 다시 잔다', async () => {
       const { data: chore } = await user.call('post', '/chores', {
         name: '어항',
-        zoneCode: 'living_window',
+        zoneCode: 'living_etc',
         cycleDays: 14,
       });
       await user.select();

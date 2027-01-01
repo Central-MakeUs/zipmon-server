@@ -23,7 +23,7 @@
 
 ## GET /chore-templates
 
-기본 집안일 42개를 준다. 앱 실행, O-4, M-5. 인증: 없음.
+기본 집안일 40개를 준다. 앱 실행, O-4, M-5. 인증: 없음.
 
 응답 200
 
@@ -279,7 +279,7 @@
 ```json
 {
   "name": "어항 물 갈기",
-  "zoneCode": "living_window",
+  "zoneCode": "living_etc",
   "cycleDays": 14,
   "baseMinutes": 20,
   "steps": ["물 절반 빼기", "새 물 채우기"]
